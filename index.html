@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>لوحة تحكم عكاظ</title>
+
+<meta name="description" content="لوحة تحكم لتحرير أسئلة لعبة سوق عكاظ: إضافة مجالات وأسئلة وتعديلها وحذفها، فحص التكرار، تصدير ملف الأسئلة أو نشره مباشرة على مستودع GitHub لتصل التحديثات إلى التطبيق.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap">
+<style>
+/* Layout: two-pane editor. Categories rail on the right (RTL), question list and forms on the left; export/publish drawer below. Same brass-on-navy studio look as the game. */
+:root{
+  --stage:#2a1a10; --stage-hi:#4d311d; --panel:#25160c; --field:#1d110a;
+  --tile:#7a5030; --tile-lo:#3f2716; --line:#5a3c24;
+  --gold:#ecd9ae; --gold-dk:#7a5a2e; --brass:#b8925a;
+  --cream:#f4ead2; --ink:#2a1a10; --mute:#c2a981;
+  --red:#e0574a; --teal:#35c096; --warn:#f0c46a;
+  --f:'Cairo','Segoe UI',Tahoma,'Noto Sans Arabic',Arial,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{background:var(--stage)}
+body{margin:0;direction:rtl;color:var(--cream);font:400 1rem/1.6 var(--f);background:radial-gradient(ellipse 90% 50% at 50% 0%,rgba(255,220,170,.10),transparent 70%),repeating-linear-gradient(90deg,rgba(0,0,0,.45) 0 2px,rgba(255,255,255,.05) 2px 3px,transparent 3px 118px),repeating-linear-gradient(90deg,rgba(255,255,255,.03) 0 59px,rgba(0,0,0,.06) 59px 118px),repeating-linear-gradient(0deg,rgba(0,0,0,.07) 0 1px,transparent 1px 6px),var(--stage);background-color:var(--stage);min-height:100vh;padding-block:6px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding-block:14px 40px;display:flex;flex-direction:column;gap:14px;min-width:0}
+h1,h2,h3{margin:0;color:var(--gold);font-weight:800}
+h1{font-size:clamp(1.5rem,4vw,2.1rem)}
+h2{font-size:1.2rem}
+.top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
+.stat{font:600 .95rem var(--f);color:var(--mute)}
+.btn{font:700 .95rem var(--f);color:var(--ink);background:linear-gradient(var(--gold),#d2b27c);border:2px solid var(--gold-dk);border-radius:6px;box-shadow:0 3px 0 var(--gold-dk),0 5px 0 #000;padding:.45em 1em;cursor:pointer}
+.btn:active{transform:translateY(2px)}
+.btn.ghost{background:var(--tile-lo);color:var(--cream);border-color:#6b4a2e;box-shadow:0 3px 0 #1a0f08,0 5px 0 #000}
+.btn.red{background:linear-gradient(#e86a5d,#c23a2d);color:#fff;border-color:#6f1912;box-shadow:0 3px 0 #6f1912,0 5px 0 #000}
+.btn.sm{font-size:.85rem;padding:.25em .7em;box-shadow:0 2px 0 #000}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.panel{background:rgba(37,22,12,.9);border:2px solid var(--brass);box-shadow:inset 0 0 0 4px #1d110a,0 5px 0 #000;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.grid{display:grid;grid-template-columns:290px minmax(0,1fr);gap:14px;align-items:start}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field label{font:600 .85rem var(--f);color:var(--mute)}
+input[type=text],input[type=password],select,textarea{background:var(--field);border:2px solid #6b4a2e;border-radius:4px;padding:.4em .6em;width:100%;min-width:0}
+textarea{min-height:4.4em;resize:vertical}
+.f2{display:grid;grid-template-columns:130px minmax(0,1fr);gap:8px}
+.cat{display:grid;grid-template-columns:1fr auto;gap:2px 8px;width:100%;text-align:start;background:var(--field);border:2px solid var(--line);padding:8px 10px;cursor:pointer;min-width:0}
+.cat[aria-current=true]{border-color:var(--gold);background:var(--tile)}
+.cat b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cat small{grid-column:1/-1;color:var(--mute);font-size:.8rem}
+.cat small .lo{color:var(--warn);font-weight:700}
+.q{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 10px;align-items:start;background:var(--field);border:1px solid var(--line);padding:8px 10px}
+.q .lv{font:800 .85rem var(--f);padding:.1em .6em;border:1px solid var(--brass);color:var(--gold);white-space:nowrap}
+.q .lv.l2{border-color:#b8925a;color:#e6d3a8}
+.q .lv.l3{border-color:var(--red);color:#ffb4a8}
+.q .t{overflow-wrap:anywhere}
+.q .a{color:var(--gold);font-weight:700;overflow-wrap:anywhere}
+.q .edit{grid-column:1/-1;display:flex;flex-direction:column;gap:8px}
+.list{display:flex;flex-direction:column;gap:6px}
+#catList{max-height:60vh;overflow-y:auto;padding-inline-end:4px}
+.note{font:500 .85rem/1.7 var(--f);color:var(--mute)}
+.ok{color:var(--teal)}.bad{color:#ffb4a8}
+.drop{border:2px dashed var(--brass);padding:18px;text-align:center}
+#toast{position:fixed;inset-inline:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));margin:0 auto;max-width:480px;background:var(--gold);color:var(--ink);font:700 .95rem var(--f);padding:.6em 1em;border:3px solid var(--gold-dk);box-shadow:0 5px 0 #000;text-align:center;z-index:50}
+@media(max-width:820px){.grid{grid-template-columns:1fr}.f2{grid-template-columns:1fr}}
+</style>
+
+
+</head>
+<body>
+<main class="wrap" id="app">
+  <div class="top">
+    <h1>لوحة تحكم سوق عكاظ</h1>
+    <div class="row"><span class="stat" id="stat"></span></div>
+  </div>
+
+  
+  <details class="panel" id="shopPanel" open>
+    <summary style="cursor:pointer;font:800 1.15rem var(--f);color:var(--gold)">تفعيل الباقات للمشترين (إنشاء كود)</summary>
+    <div class="list" style="margin-top:10px">
+      <div class="note">عندما يتواصل معك مشترٍ على واتساب، اطلب منه «رقم حسابه» (يظهر في نافذة الشراء داخل اللعبة). اكتبه هنا، حدّد عدد الجولات، واضغط «أنشئ الكود» ثم أرسل له الكود. الكود يعمل لحسابه فقط ولمرة واحدة.</div>
+      <div class="field"><label for="pk">مفتاح الإدارة (الصقه مرة واحدة، يُحفظ على هذا الجهاز فقط)</label><textarea id="pk" dir="ltr" style="min-height:3.4em;font-family:monospace;font-size:.8rem" placeholder='{"kty":"EC",...}'></textarea></div>
+      <div class="row"><button class="btn ghost sm" type="button" id="pkSave">احفظ المفتاح</button><button class="btn ghost sm" type="button" id="pkClear">امسح المفتاح من هذا الجهاز</button><span class="note" id="pkMsg"></span></div>
+      <div class="f2">
+        <div class="field"><label for="sa">رقم حساب المشتري</label><input id="sa" type="text" dir="ltr" maxlength="8" style="text-transform:uppercase" placeholder="مثال: K7M2QX"></div>
+        <div class="field"><label for="sn">عدد الجولات</label><input id="sn" type="number" min="1" max="1000" value="1" inputmode="numeric"></div>
+      </div>
+      <div class="f2">
+        <div class="field"><label for="sp">سعر الجولة (ل.س)</label><input id="sp" type="number" min="1" value="150" inputmode="numeric"></div>
+        <div class="field"><label>المبلغ الذي يجب أن يدفعه</label><div class="stat" id="stotal" style="padding:.45em 0;color:var(--gold);font-size:1.1rem">150 ل.س</div></div>
+      </div>
+      <div class="row"><button class="btn" type="button" id="sGen">أنشئ الكود</button></div>
+      <div class="field"><label for="sc">الكود (أرسله للمشتري)</label><textarea id="sc" readonly dir="ltr" style="min-height:5em;font-family:monospace;font-size:.78rem"></textarea></div>
+      <div class="row"><button class="btn ghost sm" type="button" id="sCopy">نسخ الكود</button><a class="btn ghost sm" id="sWa" target="_blank" rel="noopener noreferrer" href="#" style="text-decoration:none" hidden>إرسال عبر واتساب</a><span class="note" id="sMsg"></span></div>
+    </div>
+  </details>
+
+  <section class="panel drop" id="loader" hidden>
+    <div class="field" style="text-align:start"><label for="gu">رابط موقع اللعبة (لتحميل الأسئلة منه)</label><input id="gu" type="text" dir="ltr" placeholder="https://اسمك.github.io/اسم-المستودع/"></div>
+    <div class="row" style="justify-content:center"><button class="btn sm" type="button" id="guGo">حمّل الأسئلة من الموقع</button></div>
+    <h2>حمّل ملف الأسئلة</h2>
+    <div class="note" id="loadMsg">لم يُعثر على ملف bank.json بجوار هذه الصفحة. اختر الملف من جهازك أو ابدأ بقاعدة فارغة.</div>
+    <div class="row" style="justify-content:center">
+      <label class="btn">اختر bank.json<input id="fileIn" type="file" accept=".json,application/json" hidden></label>
+      <button class="btn ghost" type="button" id="btnEmpty">ابدأ بقاعدة فارغة</button>
+      <button class="btn ghost" type="button" id="btnDraft" hidden>استعد المسودة المحفوظة</button>
+    </div>
+  </section>
+
+  <div class="grid" id="editor" hidden>
+    <aside class="panel">
+      <h2>المجالات</h2>
+      <div class="list" id="catList"></div>
+      <form id="fCat" class="list" autocomplete="off">
+        <div class="field"><label for="cn">اسم مجال جديد</label><input id="cn" type="text" maxlength="30" required></div>
+        <button class="btn sm" type="submit">أضف مجالاً</button>
+      </form>
+    </aside>
+
+    <section class="list">
+      <div class="panel" id="catHead">
+        <div class="row" style="justify-content:space-between">
+          <h2 id="catTitle"></h2>
+          <div class="row">
+            <button class="btn ghost sm" type="button" id="btnRename">إعادة تسمية</button>
+            <button class="btn red sm" type="button" id="btnDelCat">حذف المجال</button>
+          </div>
+        </div>
+        <div class="note" id="lvInfo"></div>
+      </div>
+
+      <div class="panel">
+        <h2>إضافة سؤال</h2>
+        <form id="fQ" class="list" autocomplete="off">
+          <div class="f2">
+            <div class="field"><label for="ql">الصعوبة</label>
+              <select id="ql"><option value="1">٢٠٠ سهل</option><option value="2">٤٠٠ متوسط</option><option value="3">٦٠٠ صعب جداً</option></select></div>
+            <div class="field"><label for="qa">الجواب (كلمات قليلة)</label><input id="qa" type="text" maxlength="60" required></div>
+          </div>
+          <div class="field"><label for="qt">السؤال</label><textarea id="qt" maxlength="170" required></textarea></div>
+          <div class="row"><button class="btn" type="submit">أضف السؤال</button></div>
+        </form>
+        <details>
+          <summary class="note" style="cursor:pointer">إضافة عدة أسئلة دفعة واحدة</summary>
+          <div class="list" style="margin-top:8px">
+            <div class="note">اكتب كل سؤال في سطر بالشكل: المستوى | السؤال | الجواب. المستوى رقم ١ أو ٢ أو ٣.</div>
+            <textarea id="bulk" style="min-height:8em" placeholder="1|ما عاصمة مصر؟|القاهرة"></textarea>
+            <div class="row"><button class="btn ghost sm" type="button" id="btnBulk">أضف الأسطر</button></div>
+          </div>
+        </details>
+      </div>
+
+      <div class="panel">
+        <div class="row" style="justify-content:space-between">
+          <h2>الأسئلة</h2>
+          <div class="row">
+            <select id="fl" aria-label="تصفية الصعوبة" style="width:auto"><option value="0">كل المستويات</option><option value="1">٢٠٠ سهل</option><option value="2">٤٠٠ متوسط</option><option value="3">٦٠٠ صعب</option></select>
+            <input id="fs" type="text" placeholder="ابحث في الأسئلة" aria-label="بحث" style="width:200px">
+          </div>
+        </div>
+        <div class="list" id="qList"></div>
+        <div class="note" id="more"></div>
+      </div>
+    </section>
+  </div>
+
+  <section class="panel" id="outPanel" hidden>
+    <h2>حفظ التحديث ونشره</h2>
+    <div class="note">اللعبة تقرأ أسئلتها من ملف bank.json على موقعك. عندما تستبدل الملف هناك، تصل التعديلات لكل الأجهزة عند فتح اللعبة التالية، دون إعادة بناء الـAPK.</div>
+    <div class="row">
+      <button class="btn" type="button" id="btnDl">تنزيل bank.json</button>
+      <button class="btn ghost" type="button" id="btnCopy">نسخ المحتوى</button>
+      <span class="note" id="outMsg"></span>
+    </div>
+    <details>
+      <summary class="note" style="cursor:pointer">نشر مباشر إلى مستودع GitHub</summary>
+      <div class="list" style="margin-top:8px">
+        <div class="note">يعمل عند فتح هذه اللوحة من موقعك أنت. تحتاج رمز وصول شخصي (Fine-grained token) بصلاحية Contents: Read and write على مستودع الموقع فقط. الرمز لا يُحفظ في أي مكان.</div>
+        <div class="f2">
+          <div class="field"><label for="gh">المستودع (مالك/اسم)</label><input id="gh" type="text" dir="ltr" placeholder="username/okaz"></div>
+          <div class="field"><label for="gb">الفرع</label><input id="gb" type="text" dir="ltr" value="main"></div>
+        </div>
+        <div class="f2">
+          <div class="field"><label for="gp">مسار الملف</label><input id="gp" type="text" dir="ltr" value="bank.json"></div>
+          <div class="field"><label for="gt">الرمز</label><input id="gt" type="password" dir="ltr" autocomplete="off"></div>
+        </div>
+        <div class="row"><button class="btn" type="button" id="btnPub">انشر التحديث</button><span class="note" id="pubMsg"></span></div>
+      </div>
+    </details>
+  </section>
+</main>
+<div id="toast" role="status" hidden></div>
+
+<script>
+(function(){
+'use strict';
+document.documentElement.dir='rtl';document.documentElement.lang='ar';
+var $=function(s){return document.querySelector(s)};
+var LV=['','٢٠٠ سهل','٤٠٠ متوسط','٦٠٠ صعب'],MINQ=8,PAGE=40;
+var bank=null,cur=null,dirty=false,shown=PAGE,editIdx=-1,sure={};
+var store={get:function(k){try{return localStorage.getItem(k)}catch(e){return null}},set:function(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+function bankUrl(){var g=(store.get('okaz_game')||'').trim();if(!g)return 'bank.json';return g.replace(/\/*$/,'/')+'bank.json'}
+var tt;function toast(m){var t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(function(){t.hidden=true},2800)}
+function norm(s){return String(s).replace(/[ً-ْـ]/g,'').replace(/\s+/g,' ').trim()}
+function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+function catById(id){for(var i=0;i<bank.cats.length;i++)if(bank.cats[i].id===id)return bank.cats[i];return null}
+function counts(c){var n=[0,0,0,0];c.q.forEach(function(x){n[x[0]]++});return n}
+function touch(){dirty=true;store.set('okaz_draft',JSON.stringify(bank));renderStat()}
+function confirm2(key,btn,label,fn){
+  if(sure[key]){clearTimeout(sure[key]);sure[key]=0;fn();return}
+  var old=btn.textContent;btn.textContent='اضغط للتأكيد';
+  sure[key]=setTimeout(function(){sure[key]=0;btn.textContent=old},3000);
+}
+
+function validBank(b){
+  if(!b||!Array.isArray(b.cats))return false;
+  return b.cats.every(function(c){return c&&typeof c.id==='string'&&typeof c.name==='string'&&Array.isArray(c.q)&&c.q.every(function(x){return Array.isArray(x)&&x.length===3&&[1,2,3].indexOf(x[0])>-1&&typeof x[1]==='string'&&typeof x[2]==='string'})});
+}
+function open(b){
+  bank=b;cur=b.cats.length?b.cats[0].id:null;shown=PAGE;editIdx=-1;
+  $('#loader').hidden=true;$('#editor').hidden=false;$('#outPanel').hidden=false;
+  renderAll();
+}
+
+function renderStat(){
+  if(!bank)return;
+  var total=0;bank.cats.forEach(function(c){total+=c.q.length});
+  $('#stat').textContent=bank.cats.length+' مجالاً · '+total+' سؤال'+(dirty?' · تعديلات غير منشورة':'');
+}
+function renderCats(){
+  var box=$('#catList');box.textContent='';
+  bank.cats.forEach(function(c){
+    var n=counts(c),b=el('button','cat');b.type='button';b.setAttribute('aria-current',c.id===cur);
+    b.appendChild(el('b','',c.name));b.appendChild(el('span','stat',String(c.q.length)));
+    var s=el('small');
+    [1,2,3].forEach(function(l,i){var sp=el('span',n[l]<MINQ?'lo':'', (i?' · ':'')+['سهل ','متوسط ','صعب '][i]+n[l]);s.appendChild(sp)});
+    b.appendChild(s);
+    b.addEventListener('click',function(){cur=c.id;shown=PAGE;editIdx=-1;renderAll()});
+    box.appendChild(b);
+  });
+}
+function renderQs(){
+  var c=catById(cur),box=$('#qList');box.textContent='';
+  $('#catHead').hidden=$('#qList').closest('.panel').hidden=!c;
+  if(!c){return}
+  $('#catTitle').textContent=c.name;
+  var n=counts(c);
+  var low=[1,2,3].filter(function(l){return n[l]<MINQ});
+  var info=$('#lvInfo');info.className='note '+(low.length?'bad':'ok');
+  info.textContent=low.length?'تنبيه: مستويات '+low.map(function(l){return LV[l]}).join(' و')+' فيها أقل من '+MINQ+' أسئلة. أضف المزيد ليكون المجال جاهزاً للعب.':'المجال جاهز: كل مستوى فيه '+MINQ+' أسئلة على الأقل.';
+  var lv=+$('#fl').value,s=norm($('#fs').value),rows=[];
+  c.q.forEach(function(x,i){if((!lv||x[0]===lv)&&(!s||norm(x[1]).indexOf(s)>-1||norm(x[2]).indexOf(s)>-1))rows.push(i)});
+  rows.slice(0,shown).forEach(function(i){box.appendChild(rowFor(c,i))});
+  $('#more').textContent='';
+  if(rows.length>shown){var m=el('button','btn ghost sm','عرض المزيد ('+(rows.length-shown)+' متبقية)');m.type='button';m.addEventListener('click',function(){shown+=PAGE;renderQs()});$('#more').appendChild(m)}
+  else if(!rows.length)$('#more').textContent='لا توجد أسئلة مطابقة.';
+}
+function rowFor(c,i){
+  var x=c.q[i],r=el('div','q');
+  if(i===editIdx){
+    var e=el('div','edit');
+    var sel=el('select');[1,2,3].forEach(function(l){var o=el('option','',LV[l]);o.value=l;if(l===x[0])o.selected=true;sel.appendChild(o)});
+    var t=el('textarea');t.value=x[1];t.maxLength=170;var a=el('input');a.type='text';a.value=x[2];a.maxLength=60;
+    var row=el('div','row'),sv=el('button','btn sm','حفظ'),cn=el('button','btn ghost sm','إلغاء');sv.type=cn.type='button';
+    sv.addEventListener('click',function(){
+      var q=t.value.trim(),an=a.value.trim();if(!q||!an){toast('السؤال والجواب مطلوبان');return}
+      if(dup(c,q,i)){toast('هذا السؤال موجود في المجال');return}
+      c.q[i]=[+sel.value,q,an];editIdx=-1;touch();renderAll();
+    });
+    cn.addEventListener('click',function(){editIdx=-1;renderQs()});
+    row.appendChild(sv);row.appendChild(cn);e.appendChild(sel);e.appendChild(t);e.appendChild(a);e.appendChild(row);r.appendChild(e);return r;
+  }
+  r.appendChild(el('span','lv l'+x[0],LV[x[0]]));
+  var body=el('div');body.appendChild(el('div','t',x[1]));body.appendChild(el('div','a',x[2]));r.appendChild(body);
+  var act=el('div','row'),ed=el('button','btn ghost sm','تعديل'),dl=el('button','btn red sm','حذف');ed.type=dl.type='button';
+  ed.addEventListener('click',function(){editIdx=i;renderQs()});
+  dl.addEventListener('click',function(){confirm2('q'+i,dl,'حذف',function(){c.q.splice(i,1);touch();renderAll()})});
+  act.appendChild(ed);act.appendChild(dl);r.appendChild(act);return r;
+}
+function renderAll(){renderStat();renderCats();renderQs()}
+function dup(c,q,skip){var k=norm(q);return c.q.some(function(x,i){return i!==skip&&norm(x[1])===k})}
+
+/* events */
+$('#fCat').addEventListener('submit',function(e){
+  e.preventDefault();var n=$('#cn').value.trim();if(!n)return;
+  if(bank.cats.some(function(c){return norm(c.name)===norm(n)})){toast('اسم المجال موجود');return}
+  var id='c'+Date.now().toString(36);bank.cats.push({id:id,name:n,q:[]});cur=id;$('#cn').value='';touch();renderAll();toast('أُضيف المجال. أضف أسئلته الآن.');
+});
+$('#btnRename').addEventListener('click',function(){
+  var c=catById(cur),b=$('#btnRename');if(!c)return;
+  if(b.dataset.mode!=='go'){
+    var inp=el('input');inp.type='text';inp.id='rn';inp.value=c.name;inp.maxLength=30;inp.setAttribute('aria-label','الاسم الجديد');
+    $('#catTitle').textContent='';$('#catTitle').appendChild(inp);inp.focus();b.textContent='حفظ الاسم';b.dataset.mode='go';return;
+  }
+  var v=$('#rn').value.trim();b.dataset.mode='';b.textContent='إعادة تسمية';
+  if(v){c.name=v;touch()}renderAll();
+});
+$('#btnDelCat').addEventListener('click',function(){
+  var c=catById(cur),b=$('#btnDelCat');if(!c)return;
+  confirm2('cat',b,'حذف',function(){bank.cats=bank.cats.filter(function(x){return x.id!==c.id});cur=bank.cats.length?bank.cats[0].id:null;touch();renderAll();b.textContent='حذف المجال'});
+});
+$('#fQ').addEventListener('submit',function(e){
+  e.preventDefault();var c=catById(cur);if(!c)return;
+  var q=$('#qt').value.trim(),a=$('#qa').value.trim(),l=+$('#ql').value;if(!q||!a)return;
+  if(dup(c,q,-1)){toast('هذا السؤال موجود في المجال');return}
+  c.q.push([l,q,a]);$('#qt').value='';$('#qa').value='';touch();renderAll();$('#qt').focus();toast('أُضيف السؤال');
+});
+$('#btnBulk').addEventListener('click',function(){
+  var c=catById(cur);if(!c)return;var ok=0,bad=0;
+  $('#bulk').value.split('\n').forEach(function(line){
+    if(!line.trim())return;var p=line.split('|');
+    var l=+String(p[0]).trim(),q=(p[1]||'').trim(),a=(p.slice(2).join('|')||'').trim();
+    if([1,2,3].indexOf(l)<0||!q||!a||q.length>170||a.length>60||dup(c,q,-1)){bad++;return}
+    c.q.push([l,q,a]);ok++;
+  });
+  if(ok){touch();renderAll()}
+  $('#bulk').value='';toast('أُضيف '+ok+' سؤال'+(bad?' وتجاهلتُ '+bad+' سطراً (خطأ أو مكرر)':''));
+});
+$('#fl').addEventListener('change',function(){shown=PAGE;renderQs()});
+$('#fs').addEventListener('input',function(){shown=PAGE;renderQs()});
+
+/* export */
+function out(){bank.v=Date.now();return JSON.stringify(bank)}
+$('#btnDl').addEventListener('click',function(){
+  var s=out(),b=new Blob([s],{type:'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');
+  a.href=u;a.download='bank.json';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000);
+  $('#outMsg').textContent='إن لم يبدأ التنزيل فاستخدم زر النسخ ثم الصق المحتوى في ملف bank.json.';
+});
+$('#btnCopy').addEventListener('click',function(){
+  var s=out();
+  function fallback(){var t=el('textarea');t.value=s;t.style.cssText='position:fixed;opacity:0';document.body.appendChild(t);t.select();var ok=false;try{ok=document.execCommand('copy')}catch(e){}t.remove();toast(ok?'تم النسخ':'تعذر النسخ، استخدم التنزيل')}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(s).then(function(){toast('تم النسخ')},fallback)}else fallback();
+});
+function b64(s){return btoa(unescape(encodeURIComponent(s)))}
+$('#btnPub').addEventListener('click',function(){
+  var repo=$('#gh').value.trim(),br=$('#gb').value.trim()||'main',path=$('#gp').value.trim()||'bank.json',tok=$('#gt').value.trim(),msg=$('#pubMsg');
+  if(!/^[\w.-]+\/[\w.-]+$/.test(repo)||!tok){msg.className='note bad';msg.textContent='اكتب المستودع بالشكل مالك/اسم وضع الرمز.';return}
+  store.set('okaz_gh',JSON.stringify({repo:repo,br:br,path:path}));
+  msg.className='note';msg.textContent='جارٍ النشر...';
+  var base='https://api.github.com/repos/'+repo+'/contents/'+path.split('/').map(encodeURIComponent).join('/');
+  var H={'Authorization':'Bearer '+tok,'Accept':'application/vnd.github+json'};
+  fetch(base+'?ref='+encodeURIComponent(br),{headers:H}).then(function(r){
+    if(r.status===404)return null;if(!r.ok)throw new Error('تعذرت قراءة الملف ('+r.status+')');return r.json();
+  }).then(function(j){
+    var body={message:'تحديث الأسئلة',content:b64(out()),branch:br};if(j&&j.sha)body.sha=j.sha;
+    return fetch(base,{method:'PUT',headers:Object.assign({'Content-Type':'application/json'},H),body:JSON.stringify(body)});
+  }).then(function(r){
+    if(!r.ok)throw new Error('فشل الرفع ('+r.status+'). تأكد من صلاحية الرمز واسم المستودع.');
+    dirty=false;store.set('okaz_draft','');renderStat();msg.className='note ok';msg.textContent='تم النشر. ستظهر التحديثات في اللعبة خلال دقائق.';
+  }).catch(function(e){msg.className='note bad';msg.textContent=(e&&e.message)||'تعذر الاتصال بـ GitHub من هذه الصفحة.'});
+});
+try{var g=JSON.parse(store.get('okaz_gh')||'null');if(g){$('#gh').value=g.repo||'';$('#gb').value=g.br||'main';$('#gp').value=g.path||'bank.json'}}catch(e){}
+
+/* load */
+function fromText(t){try{var b=JSON.parse(t);if(!validBank(b))throw 0;open(b);return true}catch(e){toast('الملف ليس ملف أسئلة صالحاً');return false}}
+$('#fileIn').addEventListener('change',function(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(){fromText(String(r.result))};r.readAsText(f)});
+$('#btnEmpty').addEventListener('click',function(){open({v:Date.now(),cats:[]})});
+$('#btnDraft').addEventListener('click',function(){fromText(store.get('okaz_draft')||'')&&(dirty=true,renderStat())});
+window.addEventListener('beforeunload',function(e){if(dirty){e.preventDefault();e.returnValue=''}});
+$('#guGo').onclick=function(){var v=$('#gu').value.trim();if(!/^https?:\/\//i.test(v)){toast('اكتب رابطاً يبدأ بـ https://');return}store.set('okaz_game',v);location.reload()};
+$('#gu').value=store.get('okaz_game')||'';
+fetch(bankUrl()).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){if(!fromText(t))throw 0}).catch(function(){
+  $('#loader').hidden=false;if(store.get('okaz_draft'))$('#btnDraft').hidden=false;
+});
+})();
+</script>
+<script>
+(function(){
+'use strict';
+var $=function(s){return document.querySelector(s)};
+function b64u(buf){var u=new Uint8Array(buf),o='';for(var i=0;i<u.length;i++)o+=String.fromCharCode(u[i]);return btoa(o).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}}
+function upd(){var n=parseInt($('#sn').value,10)||0,p=parseInt($('#sp').value,10)||0;$('#stotal').textContent=(n*p).toLocaleString('en-US')+' ل.س';ls('okaz_price',String(p))}
+var pr0=ls('okaz_price');if(pr0)$('#sp').value=pr0;$('#sn').oninput=upd;$('#sp').oninput=upd;upd();
+var pk=$('#pk');var saved=ls('okaz_pk');if(saved){pk.value='••• محفوظ على هذا الجهاز •••';pk.dataset.saved='1'}
+function msg(id,t,cls){var e=$(id);e.textContent=t;e.className='note '+(cls||'')}
+pk.addEventListener('focus',function(){if(pk.dataset.saved){pk.value='';delete pk.dataset.saved}});
+$('#pkSave').onclick=function(){try{var j=JSON.parse(pk.value);if(!j||j.kty!=='EC'||!j.d)throw 0;ls('okaz_pk',JSON.stringify(j));pk.value='••• محفوظ على هذا الجهاز •••';pk.dataset.saved='1';msg('#pkMsg','تم حفظ المفتاح','ok')}catch(e){msg('#pkMsg','المفتاح غير صالح، الصق محتوى ملف مفتاح الإدارة كاملاً','bad')}};
+$('#pkClear').onclick=function(){ls('okaz_pk',null);pk.value='';delete pk.dataset.saved;msg('#pkMsg','تم مسح المفتاح من هذا الجهاز','ok')};
+$('#sGen').onclick=function(){
+  var raw=ls('okaz_pk');if(!raw){msg('#sMsg','الصق مفتاح الإدارة أولاً واحفظه','bad');return}
+  var acct=$('#sa').value.trim().toUpperCase(),n=parseInt($('#sn').value,10);
+  if(!/^[A-Z0-9]{4,8}$/.test(acct)){msg('#sMsg','رقم الحساب غير صحيح','bad');return}
+  if(!(n>=1&&n<=1000)){msg('#sMsg','عدد الجولات من 1 إلى 1000','bad');return}
+  var ra=new Uint8Array(5);crypto.getRandomValues(ra);var cid='';for(var i=0;i<ra.length;i++)cid+=ra[i].toString(16).padStart(2,'0');
+  var payload=new TextEncoder().encode(cid+'|'+acct+'|'+n);
+  crypto.subtle.importKey('jwk',JSON.parse(raw),{name:'ECDSA',namedCurve:'P-256'},false,['sign']).then(function(k){
+    return crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},k,payload)
+  }).then(function(sig){
+    var code=b64u(payload)+'.'+b64u(sig);$('#sc').value=code;
+    var w=$('#sWa');w.hidden=false;w.href='https://wa.me/?text='+encodeURIComponent('كود تفعيل '+n+' جولة لحسابك '+acct+':\n'+code);
+    msg('#sMsg','تم إنشاء الكود لحساب '+acct,'ok');
+  }).catch(function(){msg('#sMsg','تعذّر التوقيع، تأكد من المفتاح','bad')});
+};
+$('#sCopy').onclick=function(){var v=$('#sc').value;if(!v)return;if(navigator.clipboard)navigator.clipboard.writeText(v).then(function(){msg('#sMsg','تم النسخ','ok')},function(){$('#sc').select();msg('#sMsg','حدّد الكود وانسخه يدوياً','')});else{$('#sc').select()}};
+})();
+</script>
+
+
+</body>
+</html>

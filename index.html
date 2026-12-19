@@ -173,8 +173,8 @@ textarea{min-height:4.4em;resize:vertical}
       <button class="btn ghost" type="button" id="btnCopy">نسخ المحتوى</button>
       <span class="note" id="outMsg"></span>
     </div>
-    <details>
-      <summary class="note" style="cursor:pointer">نشر مباشر إلى مستودع GitHub</summary>
+    <details open>
+      <summary class="note" style="cursor:pointer;color:var(--gold);font-weight:800">النشر المباشر على موقع اللعبة (يُعدّ مرة واحدة)</summary>
       <div class="list" style="margin-top:8px">
         <div class="note">يعمل عند فتح هذه اللوحة من موقعك أنت. تحتاج رمز وصول شخصي (Fine-grained token) بصلاحية Contents: Read and write على مستودع الموقع فقط. الرمز لا يُحفظ في أي مكان.</div>
         <div class="f2">
@@ -184,6 +184,8 @@ textarea{min-height:4.4em;resize:vertical}
         <div class="f2">
           <div class="field"><label for="gp">مسار الملف</label><input id="gp" type="text" dir="ltr" value="bank.json"></div>
           <div class="field"><label for="gt">الرمز</label><input id="gt" type="password" dir="ltr" autocomplete="off"></div>
+          <label class="chk" style="grid-column:1/-1"><input type="checkbox" id="gr"><span>تذكّر الرمز على هذا الجهاز (لا تفعلها على جهاز مشترك)</span></label>
+          <label class="chk" style="grid-column:1/-1"><input type="checkbox" id="ga"><span>انشر تلقائياً بعد كل تعديل (يظهر في اللعبة خلال دقيقة تقريباً)</span></label>
         </div>
         <div class="row"><button class="btn" type="button" id="btnPub">انشر التحديث</button><span class="note" id="pubMsg"></span></div>
       </div>
@@ -200,13 +202,13 @@ var $=function(s){return document.querySelector(s)};
 var LV=['','٢٠٠ سهل','٤٠٠ متوسط','٦٠٠ صعب'],MINQ=8,PAGE=40;
 var bank=null,cur=null,dirty=false,shown=PAGE,editIdx=-1,sure={};
 var store={get:function(k){try{return localStorage.getItem(k)}catch(e){return null}},set:function(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-function bankUrl(){var g=(store.get('okaz_game')||'').trim();if(!g)return 'bank.json';return g.replace(/\/*$/,'/')+'bank.json'}
+function bankUrl(){var g=(store.get('okaz_game')||'').trim();if(!g)g='https://1syriagimig-source.github.io/Souq-Okaz3/';return g.replace(/\/*$/,'/')+'bank.json'}
 var tt;function toast(m){var t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(function(){t.hidden=true},2800)}
 function norm(s){return String(s).replace(/[ً-ْـ]/g,'').replace(/\s+/g,' ').trim()}
 function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
 function catById(id){for(var i=0;i<bank.cats.length;i++)if(bank.cats[i].id===id)return bank.cats[i];return null}
 function counts(c){var n=[0,0,0,0];c.q.forEach(function(x){n[x[0]]++});return n}
-function touch(){dirty=true;store.set('okaz_draft',JSON.stringify(bank));renderStat()}
+function touch(){dirty=true;store.set('okaz_draft',JSON.stringify(bank));renderStat();schedulePub()}
 function confirm2(key,btn,label,fn){
   if(sure[key]){clearTimeout(sure[key]);sure[key]=0;fn();return}
   var old=btn.textContent;btn.textContent='اضغط للتأكيد';
@@ -333,24 +335,38 @@ $('#btnCopy').addEventListener('click',function(){
   if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(s).then(function(){toast('تم النسخ')},fallback)}else fallback();
 });
 function b64(s){return btoa(unescape(encodeURIComponent(s)))}
-$('#btnPub').addEventListener('click',function(){
+var pubTimer=null,pubBusy=false;
+function schedulePub(){
+  if(!$('#ga')||!$('#ga').checked)return;
+  clearTimeout(pubTimer);pubTimer=setTimeout(function(){doPublish(true)},3500);
+  var m=$('#pubMsg');m.className='note';m.textContent='سيُنشر تلقائياً بعد لحظات...';
+}
+function doPublish(auto){
+  if(pubBusy){if(auto)pubTimer=setTimeout(function(){doPublish(true)},2500);return}
   var repo=$('#gh').value.trim(),br=$('#gb').value.trim()||'main',path=$('#gp').value.trim()||'bank.json',tok=$('#gt').value.trim(),msg=$('#pubMsg');
   if(!/^[\w.-]+\/[\w.-]+$/.test(repo)||!tok){msg.className='note bad';msg.textContent='اكتب المستودع بالشكل مالك/اسم وضع الرمز.';return}
-  store.set('okaz_gh',JSON.stringify({repo:repo,br:br,path:path}));
-  msg.className='note';msg.textContent='جارٍ النشر...';
+  var rem=$('#gr').checked,aut=$('#ga').checked;
+  store.set('okaz_gh',JSON.stringify({repo:repo,br:br,path:path,auto:aut}));
+  store.set('okaz_tok',rem?tok:'');
+  pubBusy=true;msg.className='note';msg.textContent='جارٍ النشر...';
   var base='https://api.github.com/repos/'+repo+'/contents/'+path.split('/').map(encodeURIComponent).join('/');
   var H={'Authorization':'Bearer '+tok,'Accept':'application/vnd.github+json'};
+  var snapshot=out();
   fetch(base+'?ref='+encodeURIComponent(br),{headers:H}).then(function(r){
     if(r.status===404)return null;if(!r.ok)throw new Error('تعذرت قراءة الملف ('+r.status+')');return r.json();
   }).then(function(j){
-    var body={message:'تحديث الأسئلة',content:b64(out()),branch:br};if(j&&j.sha)body.sha=j.sha;
+    var body={message:'تحديث الأسئلة',content:b64(snapshot),branch:br};if(j&&j.sha)body.sha=j.sha;
     return fetch(base,{method:'PUT',headers:Object.assign({'Content-Type':'application/json'},H),body:JSON.stringify(body)});
   }).then(function(r){
     if(!r.ok)throw new Error('فشل الرفع ('+r.status+'). تأكد من صلاحية الرمز واسم المستودع.');
-    dirty=false;store.set('okaz_draft','');renderStat();msg.className='note ok';msg.textContent='تم النشر. ستظهر التحديثات في اللعبة خلال دقائق.';
-  }).catch(function(e){msg.className='note bad';msg.textContent=(e&&e.message)||'تعذر الاتصال بـ GitHub من هذه الصفحة.'});
-});
-try{var g=JSON.parse(store.get('okaz_gh')||'null');if(g){$('#gh').value=g.repo||'';$('#gb').value=g.br||'main';$('#gp').value=g.path||'bank.json'}}catch(e){}
+    if(out()===snapshot){dirty=false;store.set('okaz_draft','')}renderStat();
+    var t=new Date().toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'});
+    msg.className='note ok';msg.textContent='تم النشر الساعة '+t+'. ستظهر التعديلات في اللعبة خلال دقيقة تقريباً (حدّث اللعبة).';toast('تم النشر على الموقع');
+  }).catch(function(e){msg.className='note bad';msg.textContent=(e&&e.message)||'تعذر الاتصال بـ GitHub من هذه الصفحة.'}).then(function(){pubBusy=false});
+}
+$('#btnPub').addEventListener('click',function(){doPublish(false)});
+try{var g=JSON.parse(store.get('okaz_gh')||'null');if(g){$('#gh').value=g.repo||'';$('#gb').value=g.br||'main';$('#gp').value=g.path||'bank.json';$('#ga').checked=!!g.auto}else{$('#gh').value='1syriagimig-source/Souq-Okaz3'}}catch(e){}
+var tk0=store.get('okaz_tok');if(tk0){$('#gt').value=tk0;$('#gr').checked=true}
 
 /* load */
 function fromText(t){try{var b=JSON.parse(t);if(!validBank(b))throw 0;open(b);return true}catch(e){toast('الملف ليس ملف أسئلة صالحاً');return false}}
@@ -359,7 +375,7 @@ $('#btnEmpty').addEventListener('click',function(){open({v:Date.now(),cats:[]})}
 $('#btnDraft').addEventListener('click',function(){fromText(store.get('okaz_draft')||'')&&(dirty=true,renderStat())});
 window.addEventListener('beforeunload',function(e){if(dirty){e.preventDefault();e.returnValue=''}});
 $('#guGo').onclick=function(){var v=$('#gu').value.trim();if(!/^https?:\/\//i.test(v)){toast('اكتب رابطاً يبدأ بـ https://');return}store.set('okaz_game',v);location.reload()};
-$('#gu').value=store.get('okaz_game')||'';
+$('#gu').value=store.get('okaz_game')||'https://1syriagimig-source.github.io/Souq-Okaz3/';
 fetch(bankUrl()).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){if(!fromText(t))throw 0}).catch(function(){
   $('#loader').hidden=false;if(store.get('okaz_draft'))$('#btnDraft').hidden=false;
 });

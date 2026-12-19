@@ -20,3 +20,12 @@
 4) أرسل الكود للمشتري، يلصقه في اللعبة ويضغط "فعّل".
 
 مهم: ملف admin-key.txt سري. لا ترفعه على GitHub.
+
+النشر التلقائي (أضف مجالاً وسؤالاً فيظهر في اللعبة بدون نسخ ملفات)
+-------------------------------------------------------------
+مرة واحدة فقط:
+1) على GitHub: الصورة الشخصية ← Settings ← Developer settings ← Personal access tokens ← Fine-grained tokens ← Generate new token.
+2) الاسم: okaz. Expiration: اختر أطول مدة. Repository access: Only select repositories ثم اختر مستودع اللعبة (Souq-Okaz3).
+3) Permissions ← Repository permissions ← Contents: اختر Read and write. ثم Generate token وانسخ الرمز.
+4) في اللوحة، قسم "النشر المباشر": الصق الرمز، وفعّل "تذكّر الرمز" و"انشر تلقائياً بعد كل تعديل".
+بعدها: أي تعديل (مجال، سؤال، حذف) يُنشر وحده خلال ثوانٍ، ويظهر في اللعبة بعد دقيقة تقريباً (ينتظر GitHub Pages).

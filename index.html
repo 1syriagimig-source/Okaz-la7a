@@ -130,6 +130,8 @@ input[type=color]{width:100%;min-width:44px;height:42px;border:2px solid #6b4a2e
         <div class="field"><label for="cn">اسم مجال جديد</label><input id="cn" type="text" maxlength="30" required></div>
         <button class="btn sm" type="submit">أضف مجالاً</button>
       </form>
+      <div class="note">عندك ملف أسئلة جاهز؟ استورده هنا فيُدمج مع الأسئلة الموجودة بدون تكرار، ثم اضغط «انشر الأسئلة على الموقع».</div>
+      <label class="btn ghost sm" style="text-align:center">استيراد مجالات من ملف<input id="impFile" type="file" accept=".json,application/json" hidden></label>
     </aside>
 
     <section class="list">
@@ -395,6 +397,30 @@ $('#btnBulk').addEventListener('click',function(){
   });
   if(ok){touch();renderAll()}
   $('#bulk').value='';toast('أُضيف '+ok+' سؤال'+(bad?' وتجاهلتُ '+bad+' سطراً (خطأ أو مكرر)':''));
+});
+$('#impFile').addEventListener('change',function(e){
+  var f=e.target.files[0];if(!f||!bank)return;var r=new FileReader();
+  r.onload=function(){
+    try{
+      var j=JSON.parse(String(r.result)),cats=Array.isArray(j)?j:j.cats;if(!Array.isArray(cats))throw 0;
+      var addC=0,addQ=0,skip=0,last=null;
+      cats.forEach(function(c){
+        if(!c||typeof c.name!=='string'||!Array.isArray(c.q))return;
+        var t=null;bank.cats.forEach(function(x){if((c.id&&x.id===c.id)||norm(x.name)===norm(c.name))t=x});
+        if(!t){t={id:c.id||('c'+Date.now().toString(36)+addC),name:c.name,q:[]};bank.cats.push(t);addC++}
+        c.q.forEach(function(x){
+          var q=Array.isArray(x)?String(x[1]||'').trim():'',a=Array.isArray(x)?String(x[2]||'').trim():'',l=Array.isArray(x)?+x[0]:0;
+          if([1,2,3].indexOf(l)<0||!q||!a||q.length>170||a.length>60||dup(t,q,-1)){skip++;return}
+          t.q.push([l,q,a]);addQ++;
+        });
+        last=t;
+      });
+      if(!addQ&&!addC){toast('لم يُضَف شيء: كل الأسئلة موجودة أصلاً أو الملف فارغ');}
+      else{if(last)cur=last.id;shown=PAGE;editIdx=-1;touch();renderAll();toast('أُضيف '+addQ+' سؤال و'+addC+' مجال جديد'+(skip?' (تجاهلتُ '+skip+' مكرراً)':'')+'. اضغط «انشر الأسئلة على الموقع».')}
+    }catch(err){toast('الملف ليس ملف أسئلة صالحاً')}
+    e.target.value='';
+  };
+  r.readAsText(f);
 });
 $('#fl').addEventListener('change',function(){shown=PAGE;renderQs()});
 $('#fs').addEventListener('input',function(){shown=PAGE;renderQs()});

@@ -307,12 +307,12 @@ var tt;function toast(m){var t=$('#toast');t.textContent=m;t.hidden=false;clearT
 function norm(s){return String(s).replace(/[ً-ْـ]/g,'').replace(/\s+/g,' ').trim()}
 function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
 function catById(id){for(var i=0;i<bank.cats.length;i++)if(bank.cats[i].id===id)return bank.cats[i];return null}
-var MT={i:'صورة',a:'صوت',v:'فيديو',z:'صورة زوم',b:'صورة مغبّشة'};
+var MT={ys:'يوتيوب صوت فقط',y:'يوتيوب',i:'صورة',a:'صوت',v:'فيديو',z:'صورة زوم',b:'صورة مغبّشة'};
 function mtype(x){var m=x[3];if(typeof m!=='string')return '';var i=m.indexOf('|');return i<1?'':m.slice(0,i)}
 function murl(x){var m=x[3];if(typeof m!=='string')return '';var i=m.indexOf('|');return i<0?'':m.slice(i+1)}
 function pend(x){return !!mtype(x)&&!murl(x)}
 function mkq(l,q,a,t,u){var r=[l,q,a];if(t)r.push(t+'|'+(u||''));return r}
-function okq(x){return Array.isArray(x)&&(x.length===3||(x.length===4&&typeof x[3]==='string'&&/^[iavzb]\|/.test(x[3])))&&[1,2,3].indexOf(x[0])>-1&&typeof x[1]==='string'&&typeof x[2]==='string'}
+function okq(x){return Array.isArray(x)&&(x.length===3||(x.length===4&&typeof x[3]==='string'&&/^(?:ys|[iavzby])\|/.test(x[3])))&&[1,2,3].indexOf(x[0])>-1&&typeof x[1]==='string'&&typeof x[2]==='string'}
 function pendN(c){return c.q.filter(pend).length}
 function secs(){if(!Array.isArray(bank.sections))bank.sections=[];return bank.sections}
 function counts(c){var n=[0,0,0,0];c.q.forEach(function(x){if(!pend(x))n[x[0]]++});return n}
@@ -437,7 +437,7 @@ function mediaBox(t,u){
   var w=el('div','mbox');
   var row=el('div','f2');
   var sel=el('select');sel.setAttribute('aria-label','نوع الوسائط');
-  [['','بدون وسائط'],['i','صورة'],['a','صوت'],['v','فيديو'],['z','صورة تُكبَّر ثم تتضح (زوم)'],['b','صورة تتوضح تدريجياً (تغبيش)']].forEach(function(o){var op=el('option','',o[1]);op.value=o[0];sel.appendChild(op)});
+  [['','بدون وسائط'],['i','صورة'],['a','صوت'],['v','فيديو'],['y','يوتيوب (الصق رابط الفيديو)'],['ys','يوتيوب صوت فقط (يُخفى الفيديو والاسم)'],['z','صورة تُكبَّر ثم تتضح (زوم)'],['b','صورة تتوضح تدريجياً (تغبيش)']].forEach(function(o){var op=el('option','',o[1]);op.value=o[0];sel.appendChild(op)});
   sel.value=t||'';
   var url=el('input');url.type='text';url.dir='ltr';url.placeholder='رابط أو media/…';url.value=u||'';url.setAttribute('aria-label','رابط الملف');
   row.appendChild(sel);row.appendChild(url);w.appendChild(row);
@@ -522,7 +522,7 @@ $('#btnBulk').addEventListener('click',function(){
   $('#bulk').value.split('\n').forEach(function(line){
     if(!line.trim())return;var p=line.split('|');
     var l=+String(p[0]).trim(),q=(p[1]||'').trim(),a,t='',u='';
-    if(p.length>=4&&/^[iavzb]$/.test((p[3]||'').trim())){a=(p[2]||'').trim();t=p[3].trim();u=(p.slice(4).join('|')||'').trim()}else a=(p.slice(2).join('|')||'').trim();
+    if(p.length>=4&&/^(?:ys|[iavzby])$/.test((p[3]||'').trim())){a=(p[2]||'').trim();t=p[3].trim();u=(p.slice(4).join('|')||'').trim()}else a=(p.slice(2).join('|')||'').trim();
     if([1,2,3].indexOf(l)<0||!q||!a||q.length>170||a.length>60||dup(c,q,-1)||!chkUrl(t,u)){bad++;return}
     c.q.push(mkq(l,q,a,t,u));ok++;
   });
@@ -543,7 +543,7 @@ $('#impFile').addEventListener('change',function(e){
         if(!t){t={id:c.id||('c'+Date.now().toString(36)+addC),name:c.name,q:[]};bank.cats.push(t);addC++}
         if(c.sec&&!t.sec&&secs().some(function(y){return y.id===c.sec}))t.sec=c.sec;
         c.q.forEach(function(x){
-          var q=Array.isArray(x)?String(x[1]||'').trim():'',a=Array.isArray(x)?String(x[2]||'').trim():'',l=Array.isArray(x)?+x[0]:0,m=Array.isArray(x)&&typeof x[3]==='string'&&/^[iavzb]\|/.test(x[3])?x[3]:'';
+          var q=Array.isArray(x)?String(x[1]||'').trim():'',a=Array.isArray(x)?String(x[2]||'').trim():'',l=Array.isArray(x)?+x[0]:0,m=Array.isArray(x)&&typeof x[3]==='string'&&/^(?:ys|[iavzby])\|/.test(x[3])?x[3]:'';
           if([1,2,3].indexOf(l)<0||!q||!a||q.length>170||a.length>60||dup(t,q,-1)){skip++;return}
           t.q.push(m?[l,q,a,m]:[l,q,a]);addQ++;
         });

@@ -108,7 +108,7 @@ input[type=color]{width:100%;min-width:44px;height:42px;border:2px solid #6b4a2e
 <main class="wrap" id="app">
   <div class="top">
     <h1>لوحة تحكم سوق عكاظ</h1>
-    <div class="row"><button class="chip" type="button" id="cfgChip" hidden>إعدادات غير منشورة</button><span class="stat">نسخة اللوحة 4</span> <span class="stat" id="stat"></span></div>
+    <div class="row"><button class="chip" type="button" id="cfgChip" hidden>إعدادات غير منشورة</button><button class="chip" type="button" id="todoBtn" style="order:-1">🔔 تنبيهاتي <b id="todoN"></b></button><span class="stat">نسخة اللوحة 5</span> <span class="stat" id="stat"></span></div>
   </div>
   <nav class="tabs" id="mainTabs" aria-label="الأقسام"></nav>
 
@@ -217,6 +217,7 @@ input[type=color]{width:100%;min-width:44px;height:42px;border:2px solid #6b4a2e
 
   </div>
 
+  <div id="secT" hidden class="list" style="gap:14px"></div>
   <div id="secS" hidden class="list" style="gap:14px">
     <section class="panel">
       <h2>إعدادات الباقات والأسعار والنصوص</h2>
@@ -443,6 +444,8 @@ function mediaBox(t,u){
   row.appendChild(sel);row.appendChild(url);w.appendChild(row);
   var up=el('label','btn ghost sm','ارفع ملفاً من جهازك');up.style.textAlign='center';
   var fi=el('input');fi.type='file';fi.hidden=true;fi.accept='image/*,audio/*,video/*';up.appendChild(fi);w.appendChild(up);
+  var yq=el('a','btn ghost sm','ابحث في يوتيوب عن هذا السؤال');yq.target='_blank';yq.rel='noopener noreferrer';yq.style.cssText='text-align:center;text-decoration:none';w.appendChild(yq);
+  function setq(q){yq.href='https://www.youtube.com/results?search_query='+encodeURIComponent(q||'')}setq('');
   var msg=el('div','note','اترك الرابط فارغاً مع اختيار النوع ليظهر السؤال بنقطة صفراء ولا يظهر في اللعبة حتى تضيف الملف.');w.appendChild(msg);
   function sync(){url.disabled=!sel.value;up.style.opacity=sel.value?1:.5}
   sel.addEventListener('change',sync);sync();
@@ -450,7 +453,7 @@ function mediaBox(t,u){
     var f=fi.files[0];if(!f)return;
     upMedia(f,function(path,ext){if(path){url.value=path;if(!sel.value||(sel.value==='i'||sel.value==='a'||sel.value==='v')&&sel.value!==extType(ext))sel.value=extType(ext);sync()}fi.value=''},msg);
   });
-  return {el:w,type:function(){return sel.value},url:function(){return url.value.trim()},reset:function(){sel.value='';url.value='';sync()}};
+  return {el:w,search:setq,type:function(){return sel.value},url:function(){return url.value.trim()},reset:function(){sel.value='';url.value='';sync()}};
 }
 function chkUrl(t,u){if(!t)return true;if(!u)return true;return /^https?:\/\//i.test(u)||(/^[\w\-./%\u0600-\u06FF ]+$/.test(u)&&u.indexOf('..')<0&&u[0]!=='/')}
 var addMB=null;
@@ -460,7 +463,7 @@ function rowFor(c,i){
     var e=el('div','edit');
     var sel=el('select');[1,2,3].forEach(function(l){var o=el('option','',LV[l]);o.value=l;if(l===x[0])o.selected=true;sel.appendChild(o)});
     var t=el('textarea');t.value=x[1];t.maxLength=170;var a=el('input');a.type='text';a.value=x[2];a.maxLength=60;
-    var mb=mediaBox(mtype(x),murl(x));
+    var mb=mediaBox(mtype(x),murl(x));mb.search((c.name+' '+x[2]).replace(/[«»]/g,''));
     var row=el('div','row'),sv=el('button','btn sm','حفظ'),cn=el('button','btn ghost sm','إلغاء');sv.type=cn.type='button';
     sv.addEventListener('click',function(){
       var q=t.value.trim(),an=a.value.trim();if(!q||!an){toast('السؤال والجواب مطلوبان');return}
@@ -480,8 +483,8 @@ function rowFor(c,i){
   dl.addEventListener('click',function(){confirm2('q'+i,dl,'حذف',function(){c.q.splice(i,1);touch();renderAll()})});
   act.appendChild(ed);act.appendChild(dl);r.appendChild(act);return r;
 }
-function renderAll(){renderStat();renderCats();renderQs()}
-function dup(c,q,skip){var k=norm(q);return c.q.some(function(x,i){return i!==skip&&norm(x[1])===k})}
+function renderAll(){renderStat();renderCats();renderQs();todoCount()}
+function dup(c,q,skip,a,m){var k=norm(q);return c.q.some(function(x,i){return i!==skip&&norm(x[1])===k&&(!(m||x[3])||norm(x[2])===norm(a||''))})}
 
 /* events */
 addMB=mediaBox('','');$('#qMedia').appendChild(addMB.el);
@@ -513,7 +516,7 @@ $('#btnDelCat').addEventListener('click',function(){
 $('#fQ').addEventListener('submit',function(e){
   e.preventDefault();var c=catById(cur);if(!c)return;
   var q=$('#qt').value.trim(),a=$('#qa').value.trim(),l=+$('#ql').value;if(!q||!a)return;
-  if(dup(c,q,-1)){toast('هذا السؤال موجود في المجال');return}
+  if(dup(c,q,-1,a,addMB.type())){toast('هذا السؤال موجود في المجال');return}
   if(!chkUrl(addMB.type(),addMB.url())){toast('رابط الملف غير صالح');return}
   c.q.push(mkq(l,q,a,addMB.type(),addMB.url()));addMB.reset();$('#qt').value='';$('#qa').value='';touch();renderAll();$('#qt').focus();toast('أُضيف السؤال');
 });
@@ -523,7 +526,7 @@ $('#btnBulk').addEventListener('click',function(){
     if(!line.trim())return;var p=line.split('|');
     var l=+String(p[0]).trim(),q=(p[1]||'').trim(),a,t='',u='';
     if(p.length>=4&&/^(?:ys|[iavzby])$/.test((p[3]||'').trim())){a=(p[2]||'').trim();t=p[3].trim();u=(p.slice(4).join('|')||'').trim()}else a=(p.slice(2).join('|')||'').trim();
-    if([1,2,3].indexOf(l)<0||!q||!a||q.length>170||a.length>60||dup(c,q,-1)||!chkUrl(t,u)){bad++;return}
+    if([1,2,3].indexOf(l)<0||!q||!a||q.length>170||a.length>60||dup(c,q,-1,a,t)||!chkUrl(t,u)){bad++;return}
     c.q.push(mkq(l,q,a,t,u));ok++;
   });
   if(ok){touch();renderAll()}
@@ -544,7 +547,7 @@ $('#impFile').addEventListener('change',function(e){
         if(c.sec&&!t.sec&&secs().some(function(y){return y.id===c.sec}))t.sec=c.sec;
         c.q.forEach(function(x){
           var q=Array.isArray(x)?String(x[1]||'').trim():'',a=Array.isArray(x)?String(x[2]||'').trim():'',l=Array.isArray(x)?+x[0]:0,m=Array.isArray(x)&&typeof x[3]==='string'&&/^(?:ys|[iavzby])\|/.test(x[3])?x[3]:'';
-          if([1,2,3].indexOf(l)<0||!q||!a||q.length>170||a.length>60||dup(t,q,-1)){skip++;return}
+          if([1,2,3].indexOf(l)<0||!q||!a||q.length>170||a.length>60||dup(t,q,-1,a,m)){skip++;return}
           t.q.push(m?[l,q,a,m]:[l,q,a]);addQ++;
         });
         last=t;
@@ -558,6 +561,64 @@ $('#impFile').addEventListener('change',function(e){
 });
 $('#fl').addEventListener('change',function(){shown=PAGE;renderQs()});
 $('#fs').addEventListener('input',function(){shown=PAGE;renderQs()});
+
+
+/* ---------- تنبيهاتي: ما ينتظر صورة/صوت/فيديو ---------- */
+function ytId(u){var m=String(u||'').match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/);return m?m[1]:(/^[\w-]{11}$/.test(String(u||'').trim())?String(u).trim():'')}
+function todoItems(){var o=[];if(!bank)return o;bank.cats.forEach(function(c){c.q.forEach(function(x,i){if(pend(x))o.push({c:c,i:i,x:x})})});return o}
+function todoCount(){var n=todoItems().length,b=$('#todoN');if(b)b.textContent=n?'('+n+')':''}
+function instr(c,x){
+  var t=mtype(x),a=x[2];
+  if(t==='ys'||t==='y')return 'ابحث في يوتيوب عن «'+a+'» ('+c.name+') والصق الرابط. حدّد المقطع: من الثانية 20 إلى 40 (غيّرهما إن أردت).';
+  if(t==='v')return 'ابحث عن فيديو قصير مناسب لـ «'+a+'» وارفعه أو الصق رابطه.';
+  if(t==='a')return 'ابحث عن مقطع صوتي مناسب لـ «'+a+'» وارفعه.';
+  return 'ابحث عن صورة «'+a+'» وارفعها من جهازك أو الصق رابطها.';
+}
+function todoCard(it){
+  var c=it.c,x=it.x,t=mtype(x),box=el('div','q');box.style.gridTemplateColumns='minmax(0,1fr)';
+  var h=el('div');var d=el('span','ydot');h.appendChild(d);h.appendChild(el('span','mt w','ينتظر '+(MT[t]||'ملف')));h.appendChild(document.createTextNode(x[1]));box.appendChild(h);
+  box.appendChild(el('div','a','الجواب: '+x[2]));
+  box.appendChild(el('div','note',instr(c,x)));
+  var isY=(t==='y'||t==='ys'),row=el('div','row');
+  var yq=el('a','btn ghost sm',isY?'افتح بحث يوتيوب':'افتح بحث الصور');yq.target='_blank';yq.rel='noopener noreferrer';yq.style.textDecoration='none';
+  yq.href=isY?'https://www.youtube.com/results?search_query='+encodeURIComponent(x[2]+' '+c.name):'https://www.google.com/search?tbm=isch&q='+encodeURIComponent(x[2]);row.appendChild(yq);box.appendChild(row);
+  var url=el('input');url.type='text';url.dir='ltr';url.placeholder=isY?'الصق رابط يوتيوب':'رابط الملف أو ارفع ملفاً';
+  var f2=el('div','f2'),st=el('input'),en=el('input');st.type=en.type='number';st.min=en.min=0;st.value=20;en.value=40;st.setAttribute('aria-label','بداية المقطع بالثواني');en.setAttribute('aria-label','نهاية المقطع بالثواني');
+  box.appendChild(url);
+  if(isY){f2.appendChild(el('div','note','من الثانية'));f2.appendChild(st);f2.appendChild(el('div','note','إلى الثانية'));f2.appendChild(en);f2.style.gridTemplateColumns='auto 1fr auto 1fr';f2.style.alignItems='center';box.appendChild(f2)}
+  var msg=el('div','note'),act=el('div','row'),sv=el('button','btn sm','حفظ');sv.type='button';
+  var up=el('label','btn ghost sm','ارفع ملفاً');var fi=el('input');fi.type='file';fi.hidden=true;fi.accept='image/*,audio/*,video/*';up.appendChild(fi);
+  fi.addEventListener('change',function(){var f=fi.files[0];if(!f)return;upMedia(f,function(p){if(p)url.value=p;fi.value=''},msg)});
+  sv.addEventListener('click',function(){
+    var u=url.value.trim();if(!u){msg.className='note bad';msg.textContent='ضع رابطاً أو ارفع ملفاً أولاً.';return}
+    var nt=t;
+    if(isY){var id=ytId(u);if(!id){msg.className='note bad';msg.textContent='رابط يوتيوب غير صالح.';return}
+      var a=parseInt(st.value,10)||0,b=parseInt(en.value,10)||0;u='https://www.youtube.com/watch?v='+id+(a?'&t='+a:'')+(b>a?'&end='+b:'')}
+    else if(!chkUrl(t,u)){msg.className='note bad';msg.textContent='الرابط غير صالح.';return}
+    c.q[it.i]=mkq(x[0],x[1],x[2],nt,u);touch();renderTodo();renderAll();toast('تم الحفظ');
+  });
+  act.appendChild(sv);act.appendChild(up);box.appendChild(act);box.appendChild(msg);return box;
+}
+function renderTodo(){
+  var host=$('#secT');if(!host)return;host.textContent='';
+  var p=el('section','panel');p.appendChild(el('h2','','تنبيهاتي: إضافة صور وفيديوهات ومقاطع'));
+  var items=todoItems();
+  p.appendChild(el('div','note',bank?(items.length?'عندك '+items.length+' سؤال ينتظر ملفاً. ما يظهر منها في اللعبة شيء حتى تضيف الملف. بعد الحفظ اضغط «انشر الأسئلة على الموقع» في قسم الأسئلة.':'لا يوجد شيء ينتظر ملفاً الآن.'):'حمّل الأسئلة أولاً من قسم الأسئلة.'));
+  host.appendChild(p);if(!bank||!items.length){todoCount();return}
+  var S=secs(),groups=S.map(function(x){return {id:x.id,name:x.name,cats:{}}}),none={id:'',name:'بدون قسم',cats:{}};
+  items.forEach(function(it){var g=groups.filter(function(x){return x.id===it.c.sec})[0]||none;(g.cats[it.c.id]=g.cats[it.c.id]||{c:it.c,L:[]}).L.push(it)});
+  groups.push(none);
+  groups.forEach(function(g){
+    var ids=Object.keys(g.cats);if(!ids.length)return;var n=0;ids.forEach(function(k){n+=g.cats[k].L.length});
+    var d=el('details','secgrp');var sm=el('summary');sm.appendChild(el('span','ydot'));sm.appendChild(el('span','',g.name));sm.appendChild(el('span','stat',n+' ينتظر'));d.appendChild(sm);
+    var L=el('div','list');
+    ids.forEach(function(k){var cg=g.cats[k],dd=el('details','secgrp');var s2=el('summary');s2.appendChild(el('span','',cg.c.name));s2.appendChild(el('span','stat',cg.L.length+' ينتظر'));dd.appendChild(s2);
+      var l2=el('div','list');cg.L.slice(0,30).forEach(function(it){l2.appendChild(todoCard(it))});if(cg.L.length>30)l2.appendChild(el('div','note','تظهر أول 30، وبعد حفظها تظهر الباقي.'));dd.appendChild(l2);L.appendChild(dd)});
+    d.appendChild(L);host.appendChild(d);
+  });
+  todoCount();
+}
+window.__okazQ={renderTodo:renderTodo};
 
 /* export */
 function out(){bank.v=Date.now();return JSON.stringify(bank)}
@@ -1022,11 +1083,12 @@ function testConn(){
 }
 
 /* ---------- main tabs ---------- */
-var SECS=[['q','الأسئلة'],['s','الاشتراكات'],['c','تخصيص اللعبة'],['p','الربط والنشر']];
+var SECS=[['t','تنبيهاتي'],['q','الأسئلة'],['s','الاشتراكات'],['c','تخصيص اللعبة'],['p','الربط والنشر']];
 function showSec(id){
   sec=id;
   document.querySelectorAll('#mainTabs button').forEach(function(b){b.setAttribute('aria-selected',b.dataset.s===id)});
   SECS.forEach(function(s){$('#sec'+s[0].toUpperCase()).hidden=s[0]!==id});
+  if(id==='t'&&window.__okazQ)window.__okazQ.renderTodo();
   if(id==='c')enterCustom();
   if(id==='s'){renderShopCfg();var h=$('#saveHostS');if(!h.firstChild)h.appendChild(saveBar('saveS','stS','msgS'));state();renderSales()}
   if(id==='p'){$('#gcp').value=store.get('okaz_gcp')||'config.json'}
@@ -1034,8 +1096,9 @@ function showSec(id){
 }
 (function(){
   var tb=$('#mainTabs');
-  SECS.forEach(function(s){var b=el('button','tab',s[1]);b.type='button';b.dataset.s=s[0];b.setAttribute('aria-selected',s[0]==='q');b.onclick=function(){showSec(s[0])};tb.appendChild(b)});
+  SECS.forEach(function(s){if(s[0]==='t')return;var b=el('button','tab',s[1]);b.type='button';b.dataset.s=s[0];b.setAttribute('aria-selected',s[0]==='q');b.onclick=function(){showSec(s[0])};tb.appendChild(b)});
   $('#cfgChip').onclick=function(){showSec('c')};
+  $('#todoBtn').onclick=function(){showSec('t')};
   $('#gTest').onclick=testConn;
   var sc=confirmBtn('مسح السجل','red',function(){store.del('okaz_sales');renderSales()},'تأكيد المسح؟');sc.id='salesClear';$('#salesClear').parentNode.replaceChild(sc,$('#salesClear'));
   $('#gcp').value=store.get('okaz_gcp')||'config.json';

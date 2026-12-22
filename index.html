@@ -55,6 +55,14 @@ textarea{min-height:4.4em;resize:vertical}
 .q .lv.l2{border-color:#b8925a;color:#e6d3a8}
 .q .lv.l3{border-color:var(--red);color:#ffb4a8}
 .q .t{overflow-wrap:anywhere}
+.ydot{display:inline-block;width:.85em;height:.85em;border-radius:50%;background:#f5c518;margin-inline-end:6px;box-shadow:0 0 0 2px #0006;vertical-align:middle}
+.mt{display:inline-block;font:700 .75rem var(--f);border:1px solid var(--brass);color:var(--gold);padding:0 .5em;margin-inline-end:6px;white-space:nowrap}
+.mt.w{border-color:#f5c518;color:#f5c518}
+.secgrp{border:1px solid var(--line);background:#0002}
+.secgrp>summary{cursor:pointer;padding:8px 10px;font-weight:800;display:flex;gap:8px;align-items:center;justify-content:space-between}
+.secgrp>.list{padding:6px}
+.mbox{display:flex;flex-direction:column;gap:6px;border:1px dashed var(--brass);padding:8px}
+
 .q .a{color:var(--gold);font-weight:700;overflow-wrap:anywhere}
 .q .edit{grid-column:1/-1;display:flex;flex-direction:column;gap:8px}
 .list{display:flex;flex-direction:column;gap:6px}
@@ -100,7 +108,7 @@ input[type=color]{width:100%;min-width:44px;height:42px;border:2px solid #6b4a2e
 <main class="wrap" id="app">
   <div class="top">
     <h1>لوحة تحكم سوق عكاظ</h1>
-    <div class="row"><button class="chip" type="button" id="cfgChip" hidden>إعدادات غير منشورة</button><span class="stat" id="stat"></span></div>
+    <div class="row"><button class="chip" type="button" id="cfgChip" hidden>إعدادات غير منشورة</button><span class="stat">نسخة اللوحة 4</span> <span class="stat" id="stat"></span></div>
   </div>
   <nav class="tabs" id="mainTabs" aria-label="الأقسام"></nav>
 
@@ -125,11 +133,18 @@ input[type=color]{width:100%;min-width:44px;height:42px;border:2px solid #6b4a2e
   <div class="grid" id="editor" hidden>
     <aside class="panel">
       <h2>المجالات</h2>
+      <input id="catQ" type="search" placeholder="ابحث عن مجال أو قسم" aria-label="بحث في المجالات">
       <div class="list" id="catList"></div>
       <form id="fCat" class="list" autocomplete="off">
         <div class="field"><label for="cn">اسم مجال جديد</label><input id="cn" type="text" maxlength="30" required></div>
+        <div class="field"><label for="cnSec">القسم</label><select id="cnSec"></select></div>
         <button class="btn sm" type="submit">أضف مجالاً</button>
       </form>
+      <details class="secgrp" id="secMgr"><summary>إدارة الأقسام</summary>
+        <div class="list">
+          <div class="list" id="secList"></div>
+          <form id="fSec" class="row" autocomplete="off"><input id="sNew" type="text" maxlength="30" placeholder="اسم قسم جديد" style="flex:1"><button class="btn sm" type="submit">أضف قسماً</button></form>
+        </div></details>
       <div class="note">عندك ملف أسئلة جاهز؟ استورده هنا فيُدمج مع الأسئلة الموجودة بدون تكرار، ثم اضغط «انشر الأسئلة على الموقع».</div>
       <label class="btn ghost sm" style="text-align:center">استيراد مجالات من ملف<input id="impFile" type="file" accept=".json,application/json" hidden></label>
     </aside>
@@ -143,6 +158,10 @@ input[type=color]{width:100%;min-width:44px;height:42px;border:2px solid #6b4a2e
             <button class="btn red sm" type="button" id="btnDelCat">حذف المجال</button>
           </div>
         </div>
+        <div class="field"><label for="catSec">القسم</label><select id="catSec"></select></div>
+        <div class="f2"><div class="field"><label for="catIc">أيقونة المجال (إيموجي)</label><input id="catIc" type="text" maxlength="4" style="width:6em"></div>
+        <div class="field"><label for="catImg">صورة خفيفة للمجال (رابط أو media/…)</label><input id="catImg" type="text" dir="ltr"></div></div>
+        <div class="row"><label class="btn ghost sm">ارفع صورة للمجال<input id="catImgF" type="file" accept="image/*" hidden></label><span class="note" id="catImgMsg"></span></div>
         <div class="note" id="lvInfo"></div>
       </div>
 
@@ -155,12 +174,13 @@ input[type=color]{width:100%;min-width:44px;height:42px;border:2px solid #6b4a2e
             <div class="field"><label for="qa">الجواب (كلمات قليلة)</label><input id="qa" type="text" maxlength="60" required></div>
           </div>
           <div class="field"><label for="qt">السؤال</label><textarea id="qt" maxlength="170" required></textarea></div>
+          <div id="qMedia"></div>
           <div class="row"><button class="btn" type="submit">أضف السؤال</button></div>
         </form>
         <details>
           <summary class="note" style="cursor:pointer">إضافة عدة أسئلة دفعة واحدة</summary>
           <div class="list" style="margin-top:8px">
-            <div class="note">اكتب كل سؤال في سطر بالشكل: المستوى | السؤال | الجواب. المستوى رقم ١ أو ٢ أو ٣.</div>
+            <div class="note">اكتب كل سؤال في سطر بالشكل: المستوى | السؤال | الجواب. المستوى رقم ١ أو ٢ أو ٣. للأسئلة التي تحتاج ملفاً أضف نوعه بعد الجواب: i صورة، a صوت، v فيديو، z زوم، b تغبيش، ثم رابط الملف اختيارياً. مثال: <span dir="ltr">1|استمع ثم قل من القارئ|المنشاوي|a|</span> فتظهر نقطة صفراء حتى ترفع الملف.</div>
             <textarea id="bulk" style="min-height:8em" placeholder="1|ما عاصمة مصر؟|القاهرة"></textarea>
             <div class="row"><button class="btn ghost sm" type="button" id="btnBulk">أضف الأسطر</button></div>
           </div>
@@ -171,7 +191,7 @@ input[type=color]{width:100%;min-width:44px;height:42px;border:2px solid #6b4a2e
         <div class="row" style="justify-content:space-between">
           <h2>الأسئلة</h2>
           <div class="row">
-            <select id="fl" aria-label="تصفية الصعوبة" style="width:auto"><option value="0">كل المستويات</option><option value="1">٢٠٠ سهل</option><option value="2">٤٠٠ متوسط</option><option value="3">٦٠٠ صعب</option></select>
+            <select id="fl" aria-label="تصفية الصعوبة" style="width:auto"><option value="0">كل المستويات</option><option value="1">٢٠٠ سهل</option><option value="2">٤٠٠ متوسط</option><option value="3">٦٠٠ صعب</option><option value="9">🟡 تنتظر ملفاً</option><option value="8">لها وسائط</option></select>
             <input id="fs" type="text" placeholder="ابحث في الأسئلة" aria-label="بحث" style="width:200px">
           </div>
         </div>
@@ -187,6 +207,7 @@ input[type=color]{width:100%;min-width:44px;height:42px;border:2px solid #6b4a2e
     <div class="row">
       <button class="btn" type="button" id="btnDl">تنزيل bank.json</button>
       <button class="btn ghost" type="button" id="btnCopy">نسخ المحتوى</button>
+      <button class="btn ghost" type="button" id="impBtn">استيراد مجالات من ملف</button>
       <button class="btn" type="button" id="btnPub">انشر الأسئلة على الموقع</button>
       <span class="note" id="outMsg"></span>
       <span class="note" id="pubMsg"></span>
@@ -271,7 +292,7 @@ input[type=color]{width:100%;min-width:44px;height:42px;border:2px solid #6b4a2e
   </div>
 </main>
 <div id="toast" role="status" hidden></div>
-<script type="application/json" id="okaz-def">{"v":1,"app":{"kicker":"سوق","title":"عكاظ","showStats":true,"footer":"","menuCols":1},"theme":{"stage":"#2a1a10","stageHi":"#4d311d","tile":"#7a5030","tileHi":"#9a6b42","tileLo":"#3f2716","gold":"#ecd9ae","goldDk":"#7a5a2e","brass":"#b8925a","cream":"#f4ead2","ink":"#2a1a10","mute":"#c2a981","red":"#d24134","teal":"#1fa077","font":"Cairo","fontTitle":"Cairo","planks":true,"customCss":"","radius":6,"btnScale":1,"logoScale":1},"home":[{"id":"b-start","type":"start","label":"ابدأ لعبة جديدة","style":"primary","visible":true},{"id":"b-mine","type":"mine","label":"أسئلتي ومقاطعي الصوتية","style":"ghost","visible":false},{"id":"b-sfx","type":"sfx","label":"الأصوات","style":"ghost","visible":true},{"id":"b-rules","type":"rules","label":"كيف تُلعب؟","style":"ghost","visible":true}],"pages":[],"game":{"points":[200,400,600],"timers":[30,45,60,90],"defTimer":45,"minCats":3,"maxCats":8,"helps":{"x2":true,"hint":true,"swap":true},"pause":true,"adjust":true,"adjustStep":100,"random":true,"endBtn":true,"teamNames":["الفريق الأول","الفريق الثاني"]},"labels":{"setupTitle":"تجهيز اللعبة","teamsLabel":"الفريقان","team1Label":"اسم الفريق الأول","team2Label":"اسم الفريق الثاني","timeLabel":"وقت السؤال","secLong":"ثانية","catsLabel":"اختر من {min} إلى {max} مجالات","selInfo":"المختار {n} من {max}","btnRand":"اختيار عشوائي","btnClear":"مسح","btnGo":"ابدأ","back":"رجوع","turn":"الدور على","legend":"يختار الفريق صاحب الدور خانة من عمود لونه","btnEnd":"إنهاء اللعبة","btnEndSure":"اضغط مرة أخرى للتأكيد","diff1":"سهل","diff2":"متوسط","diff3":"صعب جداً","helpX2":"نقاط ×٢","helpHint":"تلميح","helpSwap":"تبديل السؤال","pipX2":"×٢","pipHint":"تلميح","pipSwap":"تبديل","pause":"إيقاف","resume":"استئناف","reveal":"اكشف الجواب","who":"من أجاب إجابة صحيحة؟","none":"لا أحد","answer":"الجواب","timeUp":"انتهى الوقت","sec":"ث","endKicker":"انتهت الجولة","winner":"الفائز: ","tie":"تعادل","btnAgain":"جولة جديدة بنفس الفريقين","btnMenu":"القائمة الرئيسية","rulesTitle":"كيف تُلعب؟","mineTitle":"أسئلتي ومقاطعي","sfxTitle":"الأصوات","stats":"{total} سؤال مكتوب · {cats} مجالاً · مجالان بأسئلة لا تنتهي","statsNoTotal":"{cats} مجالاً"},"rules":["اختر ٣ إلى ٨ مجالات وسمِّ الفريقين. يحتاج الحكم إلى جهاز واحد فقط.","لكل فريق ثلاثة أسئلة في كل مجال: ٢٠٠ نقطة سهل، ٤٠٠ متوسط، ٦٠٠ صعب جداً.","يختار الفريق صاحب الدور خانة من عمود لونه، فيظهر السؤال ويبدأ العدّاد.","بعد الكشف عن الجواب يضغط الحكم على الفريق الذي أجاب صح لينال النقاط. إن أخطأ صاحب الدور وأجاب الفريق الآخر صح فالنقاط له.","لكل فريق مرة واحدة في اللعبة: مضاعفة النقاط، تلميح، وتبديل السؤال.","لا يتكرر سؤال على هذا الجهاز حتى تنتهي أسئلة المجال كلها. مجالا «حساب وذكاء» و«عواصم وأعلام» يولّدان سؤالاً جديداً في كل مرة.","إذا أخطأ الحكم أو سُجّلت نقاط بالغلط فأزرار + و − تحت نتيجة كل فريق تعدّلها."],"shop":{"enabled":true,"freeRounds":1,"priceEach":150,"currency":"ل.س","packs":[1,5,10],"whatsapp":"0980987721","countryCode":"963","pub":{"kty":"EC","crv":"P-256","x":"EeB7ryw0slvP5lnZ3vg6mUAZAF3TDtj0cF3qv2dKr18","y":"kWJZh7VGe-s3gBRR6z7w9KYQrXw1Uvquk2oa2-8vxG0"},"t":{"buyBtn":"اشترِ باقات","free":"جولة مجانية","bal":"رصيدك","rounds":"جولات","none":"لا جولات","welcomeTitle":"أهلاً بك في سوق عكاظ","welcomeText":"سجّل اسمك لتبدأ. ستحصل على جولة مجانية واحدة.","welcomeBtn":"ابدأ","namePh":"اسمك","wallTitle":"انتهت جولتك المجانية","wallText":"للاستمرار في اللعب، اشترِ باقة من الزر في أعلى الشاشة على اليسار.","shopTitle":"باقات الجولات","priceLine":"{n} جولة","contactText":"للشراء تواصل معنا عبر واتساب وأرسل رقم حسابك، وسنفعّل لك الباقة.","waBtn":"تواصل عبر واتساب","codeLabel":"لديك كود تفعيل؟","codeBtn":"فعّل","codePh":"الصق الكود هنا","okMsg":"تمت إضافة {n} جولة إلى رصيدك","badCode":"الكود غير صالح","usedCode":"هذا الكود مستخدم من قبل","otherAcct":"هذا الكود مخصص لحساب آخر","close":"إغلاق","acct":"رقم حسابك","copy":"نسخ","copied":"تم النسخ","waMsg":"مرحباً، أريد شراء {n} جولة ({price} {cur}). رقم حسابي: {id}","payTitle":"طريقة الدفع","payText":"1) تواصل معنا أولاً عبر واتساب.\n2) حوّل المبلغ عبر سيريتل كاش إلى الرقم: {num}\n3) أرسل لنا إثبات التحويل مع رقم حسابك، وسنرسل لك كود التفعيل.","pick":"اختر الباقة","total":"المبلغ"},"syriatel":"0980987721","barPos":"tl"},"notes":{"home":"","setup":"","board":"","q":"","end":"","rules":""}}</script>
+<script type="application/json" id="okaz-def">{"v":1,"app":{"kicker":"سوق","title":"عكاظ","showStats":true,"footer":"","menuCols":1},"theme":{"stage":"#2a1a10","stageHi":"#4d311d","tile":"#7a5030","tileHi":"#9a6b42","tileLo":"#3f2716","gold":"#ecd9ae","goldDk":"#7a5a2e","brass":"#b8925a","cream":"#f4ead2","ink":"#2a1a10","mute":"#c2a981","red":"#d24134","teal":"#1fa077","font":"Cairo","fontTitle":"Cairo","planks":true,"customCss":"","radius":6,"btnScale":1,"logoScale":1},"home":[{"id":"b-start","type":"start","label":"ابدأ لعبة جديدة","style":"primary","visible":true},{"id":"b-mine","type":"mine","label":"أسئلتي ومقاطعي الصوتية","style":"ghost","visible":false},{"id":"b-sfx","type":"sfx","label":"الأصوات","style":"ghost","visible":true},{"id":"b-rules","type":"rules","label":"كيف تُلعب؟","style":"ghost","visible":true}],"pages":[],"game":{"points":[200,400,600],"timers":[30,45,60,90],"defTimer":45,"minCats":3,"maxCats":8,"helps":{"x2":true,"hint":true,"swap":true},"pause":true,"adjust":true,"adjustStep":100,"random":true,"endBtn":true,"teamNames":["الفريق الأول","الفريق الثاني"]},"labels":{"setupTitle":"تجهيز اللعبة","teamsLabel":"الفريقان","team1Label":"اسم الفريق الأول","team2Label":"اسم الفريق الثاني","timeLabel":"وقت السؤال","secLong":"ثانية","catsLabel":"اختر من {min} إلى {max} مجالات","selInfo":"المختار {n} من {max}","btnRand":"اختيار عشوائي","btnClear":"مسح","btnGo":"ابدأ","back":"رجوع","turn":"الدور على","legend":"يختار الفريق صاحب الدور خانة من عمود لونه","btnEnd":"إنهاء اللعبة","btnEndSure":"اضغط مرة أخرى للتأكيد","diff1":"سهل","diff2":"متوسط","diff3":"صعب جداً","helpX2":"نقاط ×٢","helpHint":"تلميح","helpSwap":"تبديل السؤال","pipX2":"×٢","pipHint":"تلميح","pipSwap":"تبديل","pause":"إيقاف","resume":"استئناف","reveal":"اكشف الجواب","who":"من أجاب إجابة صحيحة؟","none":"لا أحد","answer":"الجواب","timeUp":"انتهى الوقت","sec":"ث","endKicker":"انتهت الجولة","winner":"الفائز: ","tie":"تعادل","btnAgain":"جولة جديدة بنفس الفريقين","btnMenu":"القائمة الرئيسية","rulesTitle":"كيف تُلعب؟","mineTitle":"أسئلتي ومقاطعي","sfxTitle":"الأصوات","stats":"{total} سؤال مكتوب · {cats} مجالاً · مجالان بأسئلة لا تنتهي","statsNoTotal":"{cats} مجالاً"},"rules":["اختر ٣ إلى ٨ مجالات وسمِّ الفريقين. يحتاج الحكم إلى جهاز واحد فقط.","لكل فريق ثلاثة أسئلة في كل مجال: ٢٠٠ نقطة سهل، ٤٠٠ متوسط، ٦٠٠ صعب جداً.","يختار الفريق صاحب الدور خانة من عمود لونه، فيظهر السؤال ويبدأ العدّاد.","بعد الكشف عن الجواب يضغط الحكم على الفريق الذي أجاب صح لينال النقاط. إن أخطأ صاحب الدور وأجاب الفريق الآخر صح فالنقاط له.","لكل فريق مرة واحدة في اللعبة: مضاعفة النقاط، تلميح، وتبديل السؤال.","لا يتكرر سؤال على هذا الجهاز حتى تنتهي أسئلة المجال كلها. مجالا «حساب وذكاء» و«عواصم وأعلام» يولّدان سؤالاً جديداً في كل مرة.","إذا أخطأ الحكم أو سُجّلت نقاط بالغلط فأزرار + و − تحت نتيجة كل فريق تعدّلها."],"shop":{"enabled":true,"freeRounds":6,"priceEach":150,"currency":"ل.س","packs":[1,5,10],"whatsapp":"0980987721","countryCode":"963","pub":{"kty":"EC","crv":"P-256","x":"EeB7ryw0slvP5lnZ3vg6mUAZAF3TDtj0cF3qv2dKr18","y":"kWJZh7VGe-s3gBRR6z7w9KYQrXw1Uvquk2oa2-8vxG0"},"t":{"buyBtn":"اشترِ باقات","free":"جولة مجانية","bal":"رصيدك","rounds":"جولات","none":"لا جولات","welcomeTitle":"أهلاً بك في سوق عكاظ","welcomeText":"سجّل اسمك لتبدأ. ستحصل على جولة مجانية واحدة.","welcomeBtn":"ابدأ","namePh":"اسمك","wallTitle":"انتهت جولتك المجانية","wallText":"للاستمرار في اللعب، اشترِ باقة من الزر في أعلى الشاشة على اليسار.","shopTitle":"باقات الجولات","priceLine":"{n} جولة","contactText":"للشراء تواصل معنا عبر واتساب وأرسل رقم حسابك، وسنفعّل لك الباقة.","waBtn":"تواصل عبر واتساب","codeLabel":"لديك كود تفعيل؟","codeBtn":"فعّل","codePh":"الصق الكود هنا","okMsg":"تمت إضافة {n} جولة إلى رصيدك","badCode":"الكود غير صالح","usedCode":"هذا الكود مستخدم من قبل","otherAcct":"هذا الكود مخصص لحساب آخر","close":"إغلاق","acct":"رقم حسابك","copy":"نسخ","copied":"تم النسخ","waMsg":"مرحباً، أريد شراء {n} جولة ({price} {cur}). رقم حسابي: {id}","payTitle":"طريقة الدفع","payText":"1) تواصل معنا أولاً عبر واتساب.\n2) حوّل المبلغ عبر سيريتل كاش إلى الرقم: {num}\n3) أرسل لنا إثبات التحويل مع رقم حسابك، وسنرسل لك كود التفعيل.","pick":"اختر الباقة","total":"المبلغ"},"syriatel":"0980987721","barPos":"tl"},"notes":{"home":"","setup":"","board":"","q":"","end":"","rules":""}}</script>
 
 <script>
 (function(){
@@ -286,7 +307,15 @@ var tt;function toast(m){var t=$('#toast');t.textContent=m;t.hidden=false;clearT
 function norm(s){return String(s).replace(/[ً-ْـ]/g,'').replace(/\s+/g,' ').trim()}
 function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
 function catById(id){for(var i=0;i<bank.cats.length;i++)if(bank.cats[i].id===id)return bank.cats[i];return null}
-function counts(c){var n=[0,0,0,0];c.q.forEach(function(x){n[x[0]]++});return n}
+var MT={i:'صورة',a:'صوت',v:'فيديو',z:'صورة زوم',b:'صورة مغبّشة'};
+function mtype(x){var m=x[3];if(typeof m!=='string')return '';var i=m.indexOf('|');return i<1?'':m.slice(0,i)}
+function murl(x){var m=x[3];if(typeof m!=='string')return '';var i=m.indexOf('|');return i<0?'':m.slice(i+1)}
+function pend(x){return !!mtype(x)&&!murl(x)}
+function mkq(l,q,a,t,u){var r=[l,q,a];if(t)r.push(t+'|'+(u||''));return r}
+function okq(x){return Array.isArray(x)&&(x.length===3||(x.length===4&&typeof x[3]==='string'&&/^[iavzb]\|/.test(x[3])))&&[1,2,3].indexOf(x[0])>-1&&typeof x[1]==='string'&&typeof x[2]==='string'}
+function pendN(c){return c.q.filter(pend).length}
+function secs(){if(!Array.isArray(bank.sections))bank.sections=[];return bank.sections}
+function counts(c){var n=[0,0,0,0];c.q.forEach(function(x){if(!pend(x))n[x[0]]++});return n}
 function touch(){dirty=true;store.set('okaz_draft',JSON.stringify(bank));renderStat();schedulePub()}
 function confirm2(key,btn,label,fn){
   if(sure[key]){clearTimeout(sure[key]);sure[key]=0;fn();return}
@@ -296,7 +325,7 @@ function confirm2(key,btn,label,fn){
 
 function validBank(b){
   if(!b||!Array.isArray(b.cats))return false;
-  return b.cats.every(function(c){return c&&typeof c.id==='string'&&typeof c.name==='string'&&Array.isArray(c.q)&&c.q.every(function(x){return Array.isArray(x)&&x.length===3&&[1,2,3].indexOf(x[0])>-1&&typeof x[1]==='string'&&typeof x[2]==='string'})});
+  return b.cats.every(function(c){return c&&typeof c.id==='string'&&typeof c.name==='string'&&Array.isArray(c.q)&&c.q.every(okq)});
 }
 function open(b){
   bank=b;cur=b.cats.length?b.cats[0].id:null;shown=PAGE;editIdx=-1;
@@ -306,20 +335,67 @@ function open(b){
 
 function renderStat(){
   if(!bank)return;
-  var total=0;bank.cats.forEach(function(c){total+=c.q.length});
-  $('#stat').textContent=bank.cats.length+' مجالاً · '+total+' سؤال'+(dirty?' · تعديلات غير منشورة':'');
+  var total=0,pn=0;bank.cats.forEach(function(c){total+=c.q.length;pn+=pendN(c)});
+  $('#stat').textContent=bank.cats.length+' مجالاً · '+total+' سؤال'+(pn?' · 🟡 '+pn+' تنتظر ملفاً':'')+(dirty?' · تعديلات غير منشورة':'');
+}
+var openSec={};
+function catBtn(c){
+  var n=counts(c),b=el('button','cat');b.type='button';b.setAttribute('aria-current',c.id===cur);
+  var nm=el('b','');var pn=pendN(c);if(pn){var d=el('span','ydot');d.title=pn+' سؤال ينتظر ملفاً';nm.appendChild(d)}nm.appendChild(document.createTextNode(c.name));b.appendChild(nm);b.appendChild(el('span','stat',String(c.q.length)));
+  var s=el('small');
+  [1,2,3].forEach(function(l,i){var sp=el('span',n[l]<MINQ?'lo':'', (i?' · ':'')+['سهل ','متوسط ','صعب '][i]+n[l]);s.appendChild(sp)});
+  b.appendChild(s);
+  b.addEventListener('click',function(){cur=c.id;shown=PAGE;editIdx=-1;renderAll()});
+  return b;
 }
 function renderCats(){
   var box=$('#catList');box.textContent='';
-  bank.cats.forEach(function(c){
-    var n=counts(c),b=el('button','cat');b.type='button';b.setAttribute('aria-current',c.id===cur);
-    b.appendChild(el('b','',c.name));b.appendChild(el('span','stat',String(c.q.length)));
-    var s=el('small');
-    [1,2,3].forEach(function(l,i){var sp=el('span',n[l]<MINQ?'lo':'', (i?' · ':'')+['سهل ','متوسط ','صعب '][i]+n[l]);s.appendChild(sp)});
-    b.appendChild(s);
-    b.addEventListener('click',function(){cur=c.id;shown=PAGE;editIdx=-1;renderAll()});
-    box.appendChild(b);
+  var q=norm($('#catQ').value||'');
+  var S=secs();
+  if(!S.length){bank.cats.forEach(function(c){if(!q||norm(c.name).indexOf(q)>-1)box.appendChild(catBtn(c))});}
+  else{
+    var groups=S.map(function(x){return {id:x.id,name:x.name,cats:[]}}),none={id:'',name:'بدون قسم',cats:[]};
+    bank.cats.forEach(function(c){var g=groups.filter(function(x){return x.id===c.sec})[0]||none;g.cats.push(c)});
+    if(none.cats.length)groups.push(none);
+    groups.forEach(function(g){
+      var list=g.cats.filter(function(c){return !q||norm(c.name).indexOf(q)>-1||norm(g.name).indexOf(q)>-1});
+      if(!list.length&&(q||g.id===''))return;
+      var d=el('details','secgrp');
+      d.open=!!q||!!openSec[g.id]||list.some(function(c){return c.id===cur});
+      d.addEventListener('toggle',function(){openSec[g.id]=d.open});
+      var sm=el('summary');var pn=0,tot=0;g.cats.forEach(function(c){pn+=pendN(c);tot+=c.q.length});
+      var t=el('span','',g.name);if(pn){var dd=el('span','ydot');dd.title=pn+' تنتظر ملفاً';sm.appendChild(dd)}
+      sm.appendChild(t);sm.appendChild(el('span','stat',g.cats.length+' مجال · '+tot));d.appendChild(sm);
+      var L=el('div','list');list.forEach(function(c){L.appendChild(catBtn(c))});d.appendChild(L);box.appendChild(d);
+    });
+  }
+  fillSecSel($('#cnSec'),$('#cnSec').value||'');
+  var c0=catById(cur);if(c0){fillSecSel($('#catSec'),c0.sec||'');$('#catIc').value=c0.ic||'';$('#catImg').value=c0.img||''}
+  renderSecMgr();
+}
+function fillSecSel(sel,val){
+  var keep=val;sel.textContent='';var o=el('option','','— بدون قسم —');o.value='';sel.appendChild(o);
+  secs().forEach(function(x){var o=el('option','',x.name);o.value=x.id;sel.appendChild(o)});sel.value=keep;if(sel.value!==keep)sel.value='';
+}
+function renderSecMgr(){
+  var box=$('#secList');if(!box)return;box.textContent='';var S=secs();
+  S.forEach(function(x,i){
+    var r=el('div','row');r.style.cssText='justify-content:space-between;gap:4px';
+    var n=bank.cats.filter(function(c){return c.sec===x.id}).length;
+    r.appendChild(el('span','',x.name+' ('+n+')'));
+    var up=el('button','btn ghost sm','▲'),dn=el('button','btn ghost sm','▼'),rn=el('button','btn ghost sm','تسمية'),dl=el('button','btn red sm','حذف');
+    up.type=dn.type=rn.type=dl.type='button';up.setAttribute('aria-label','للأعلى');dn.setAttribute('aria-label','للأسفل');
+    up.onclick=function(){if(i>0){S.splice(i-1,0,S.splice(i,1)[0]);touch();renderCats()}};
+    dn.onclick=function(){if(i<S.length-1){S.splice(i+1,0,S.splice(i,1)[0]);touch();renderCats()}};
+    rn.onclick=function(){
+      var inp=el('input');inp.type='text';inp.value=x.name;inp.maxLength=30;inp.setAttribute('aria-label','اسم القسم');
+      r.textContent='';r.appendChild(inp);var ok=el('button','btn sm','حفظ');ok.type='button';
+      ok.onclick=function(){var v=inp.value.trim();if(v){x.name=v;touch()}renderCats()};r.appendChild(ok);inp.focus();
+    };
+    dl.onclick=function(){confirm2('sec'+x.id,dl,'حذف',function(){bank.cats.forEach(function(c){if(c.sec===x.id)delete c.sec});S.splice(i,1);touch();renderCats()})};
+    [up,dn,rn,dl].forEach(function(b){r.appendChild(b)});box.appendChild(r);
   });
+  if(!S.length)box.appendChild(el('div','note','لا توجد أقسام بعد. أضف قسماً ثم اختر قسم كل مجال.'));
 }
 function renderQs(){
   var c=catById(cur),box=$('#qList');box.textContent='';
@@ -331,29 +407,74 @@ function renderQs(){
   var info=$('#lvInfo');info.className='note '+(low.length?'bad':'ok');
   info.textContent=low.length?'تنبيه: مستويات '+low.map(function(l){return LV[l]}).join(' و')+' فيها أقل من '+MINQ+' أسئلة. أضف المزيد ليكون المجال جاهزاً للعب.':'المجال جاهز: كل مستوى فيه '+MINQ+' أسئلة على الأقل.';
   var lv=+$('#fl').value,s=norm($('#fs').value),rows=[];
-  c.q.forEach(function(x,i){if((!lv||x[0]===lv)&&(!s||norm(x[1]).indexOf(s)>-1||norm(x[2]).indexOf(s)>-1))rows.push(i)});
+  c.q.forEach(function(x,i){if((!lv||lv===9&&pend(x)||lv===8&&!!mtype(x)||x[0]===lv)&&(!s||norm(x[1]).indexOf(s)>-1||norm(x[2]).indexOf(s)>-1))rows.push(i)});
   rows.slice(0,shown).forEach(function(i){box.appendChild(rowFor(c,i))});
   $('#more').textContent='';
   if(rows.length>shown){var m=el('button','btn ghost sm','عرض المزيد ('+(rows.length-shown)+' متبقية)');m.type='button';m.addEventListener('click',function(){shown+=PAGE;renderQs()});$('#more').appendChild(m)}
   else if(!rows.length)$('#more').textContent='لا توجد أسئلة مطابقة.';
 }
+function upMedia(file,cb,msg){
+  var repo=$('#gh').value.trim(),br=$('#gb').value.trim()||'main',tok=$('#gt').value.trim();
+  function bad(t){msg.className='note bad';msg.textContent=t;cb(null)}
+  if(!/^[\w.-]+\/[\w.-]+$/.test(repo)||!tok)return bad('اذهب إلى «الربط والنشر» وضع المستودع والرمز أولاً.');
+  var ext=(file.name.split('.').pop()||'').toLowerCase();
+  if(!/^(jpe?g|png|webp|gif|mp3|m4a|ogg|wav|mp4|webm)$/.test(ext))return bad('صيغة الملف غير مدعومة. المسموح: jpg png webp gif mp3 m4a ogg wav mp4 webm.');
+  if(file.size>25*1048576)return bad('الملف أكبر من 25 ميغابايت. اضغطه أو قصّه.');
+  var path='media/'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)+'.'+ext;
+  msg.className='note';msg.textContent='جارٍ رفع الملف...';
+  var fr=new FileReader();
+  fr.onerror=function(){bad('تعذرت قراءة الملف.')};
+  fr.onload=function(){
+    var c=String(fr.result).split(',')[1]||'';
+    fetch('https://api.github.com/repos/'+repo+'/contents/'+path,{method:'PUT',headers:{'Authorization':'Bearer '+tok,'Accept':'application/vnd.github+json','Content-Type':'application/json'},body:JSON.stringify({message:'إضافة ملف وسائط',content:c,branch:br})})
+    .then(function(r){if(!r.ok)throw new Error(r.status===401?'الرمز غير صحيح أو منتهي.':r.status===403||r.status===404?'لا صلاحية كتابة على المستودع.':'فشل الرفع ('+r.status+')');msg.className='note ok';msg.textContent='تم رفع الملف.';cb(path,ext)})
+    .catch(function(e){bad((e&&e.message)||'تعذر الاتصال بـ GitHub.')});
+  };
+  fr.readAsDataURL(file);
+}
+function extType(ext){return /^(jpe?g|png|webp|gif)$/.test(ext)?'i':/^(mp4|webm)$/.test(ext)?'v':'a'}
+function mediaBox(t,u){
+  var w=el('div','mbox');
+  var row=el('div','f2');
+  var sel=el('select');sel.setAttribute('aria-label','نوع الوسائط');
+  [['','بدون وسائط'],['i','صورة'],['a','صوت'],['v','فيديو'],['z','صورة تُكبَّر ثم تتضح (زوم)'],['b','صورة تتوضح تدريجياً (تغبيش)']].forEach(function(o){var op=el('option','',o[1]);op.value=o[0];sel.appendChild(op)});
+  sel.value=t||'';
+  var url=el('input');url.type='text';url.dir='ltr';url.placeholder='رابط أو media/…';url.value=u||'';url.setAttribute('aria-label','رابط الملف');
+  row.appendChild(sel);row.appendChild(url);w.appendChild(row);
+  var up=el('label','btn ghost sm','ارفع ملفاً من جهازك');up.style.textAlign='center';
+  var fi=el('input');fi.type='file';fi.hidden=true;fi.accept='image/*,audio/*,video/*';up.appendChild(fi);w.appendChild(up);
+  var msg=el('div','note','اترك الرابط فارغاً مع اختيار النوع ليظهر السؤال بنقطة صفراء ولا يظهر في اللعبة حتى تضيف الملف.');w.appendChild(msg);
+  function sync(){url.disabled=!sel.value;up.style.opacity=sel.value?1:.5}
+  sel.addEventListener('change',sync);sync();
+  fi.addEventListener('change',function(){
+    var f=fi.files[0];if(!f)return;
+    upMedia(f,function(path,ext){if(path){url.value=path;if(!sel.value||(sel.value==='i'||sel.value==='a'||sel.value==='v')&&sel.value!==extType(ext))sel.value=extType(ext);sync()}fi.value=''},msg);
+  });
+  return {el:w,type:function(){return sel.value},url:function(){return url.value.trim()},reset:function(){sel.value='';url.value='';sync()}};
+}
+function chkUrl(t,u){if(!t)return true;if(!u)return true;return /^https?:\/\//i.test(u)||(/^[\w\-./%\u0600-\u06FF ]+$/.test(u)&&u.indexOf('..')<0&&u[0]!=='/')}
+var addMB=null;
 function rowFor(c,i){
   var x=c.q[i],r=el('div','q');
   if(i===editIdx){
     var e=el('div','edit');
     var sel=el('select');[1,2,3].forEach(function(l){var o=el('option','',LV[l]);o.value=l;if(l===x[0])o.selected=true;sel.appendChild(o)});
     var t=el('textarea');t.value=x[1];t.maxLength=170;var a=el('input');a.type='text';a.value=x[2];a.maxLength=60;
+    var mb=mediaBox(mtype(x),murl(x));
     var row=el('div','row'),sv=el('button','btn sm','حفظ'),cn=el('button','btn ghost sm','إلغاء');sv.type=cn.type='button';
     sv.addEventListener('click',function(){
       var q=t.value.trim(),an=a.value.trim();if(!q||!an){toast('السؤال والجواب مطلوبان');return}
       if(dup(c,q,i)){toast('هذا السؤال موجود في المجال');return}
-      c.q[i]=[+sel.value,q,an];editIdx=-1;touch();renderAll();
+      if(!chkUrl(mb.type(),mb.url())){toast('رابط الملف غير صالح');return}
+      c.q[i]=mkq(+sel.value,q,an,mb.type(),mb.url());editIdx=-1;touch();renderAll();
     });
     cn.addEventListener('click',function(){editIdx=-1;renderQs()});
-    row.appendChild(sv);row.appendChild(cn);e.appendChild(sel);e.appendChild(t);e.appendChild(a);e.appendChild(row);r.appendChild(e);return r;
+    row.appendChild(sv);row.appendChild(cn);e.appendChild(sel);e.appendChild(t);e.appendChild(a);e.appendChild(mb.el);e.appendChild(row);r.appendChild(e);return r;
   }
   r.appendChild(el('span','lv l'+x[0],LV[x[0]]));
-  var body=el('div');body.appendChild(el('div','t',x[1]));body.appendChild(el('div','a',x[2]));r.appendChild(body);
+  var body=el('div'),tt=el('div','t');
+  if(mtype(x)){if(pend(x)){var dt=el('span','ydot');dt.title='ينتظر ملفاً: أضفه من «تعديل»';tt.appendChild(dt);tt.appendChild(el('span','mt w','ينتظر '+MT[mtype(x)]))}else tt.appendChild(el('span','mt',MT[mtype(x)]))}
+  tt.appendChild(document.createTextNode(x[1]));body.appendChild(tt);body.appendChild(el('div','a',x[2]));r.appendChild(body);
   var act=el('div','row'),ed=el('button','btn ghost sm','تعديل'),dl=el('button','btn red sm','حذف');ed.type=dl.type='button';
   ed.addEventListener('click',function(){editIdx=i;renderQs()});
   dl.addEventListener('click',function(){confirm2('q'+i,dl,'حذف',function(){c.q.splice(i,1);touch();renderAll()})});
@@ -363,11 +484,19 @@ function renderAll(){renderStat();renderCats();renderQs()}
 function dup(c,q,skip){var k=norm(q);return c.q.some(function(x,i){return i!==skip&&norm(x[1])===k})}
 
 /* events */
+addMB=mediaBox('','');$('#qMedia').appendChild(addMB.el);
 $('#fCat').addEventListener('submit',function(e){
   e.preventDefault();var n=$('#cn').value.trim();if(!n)return;
   if(bank.cats.some(function(c){return norm(c.name)===norm(n)})){toast('اسم المجال موجود');return}
-  var id='c'+Date.now().toString(36);bank.cats.push({id:id,name:n,q:[]});cur=id;$('#cn').value='';touch();renderAll();toast('أُضيف المجال. أضف أسئلته الآن.');
+  var id='c'+Date.now().toString(36);var nc={id:id,name:n,q:[]};if($('#cnSec').value)nc.sec=$('#cnSec').value;bank.cats.push(nc);cur=id;$('#cn').value='';touch();renderAll();toast('أُضيف المجال. أضف أسئلته الآن.');
 });
+$('#catSec').addEventListener('change',function(){var c=catById(cur);if(!c)return;if($('#catSec').value)c.sec=$('#catSec').value;else delete c.sec;touch();renderCats()});
+$('#catQ').addEventListener('input',renderCats);
+$('#catIc').addEventListener('input',function(){var c=catById(cur);if(!c)return;var v=$('#catIc').value.trim();if(v)c.ic=v;else delete c.ic;touch()});
+$('#catImg').addEventListener('input',function(){var c=catById(cur);if(!c)return;var v=$('#catImg').value.trim();if(v&&!chkUrl('i',v))return;if(v)c.img=v;else delete c.img;touch()});
+$('#catImgF').addEventListener('change',function(e){var f=e.target.files[0],c=catById(cur);if(!f||!c)return;upMedia(f,function(path){if(path){c.img=path;$('#catImg').value=path;touch()}e.target.value=''},$('#catImgMsg'))});
+$('#fSec').addEventListener('submit',function(e){e.preventDefault();var n=$('#sNew').value.trim();if(!n)return;if(secs().some(function(x){return norm(x.name)===norm(n)})){toast('اسم القسم موجود');return}
+  secs().push({id:'s'+Date.now().toString(36),name:n});$('#sNew').value='';touch();renderCats();toast('أُضيف القسم')});
 $('#btnRename').addEventListener('click',function(){
   var c=catById(cur),b=$('#btnRename');if(!c)return;
   if(b.dataset.mode!=='go'){
@@ -385,37 +514,42 @@ $('#fQ').addEventListener('submit',function(e){
   e.preventDefault();var c=catById(cur);if(!c)return;
   var q=$('#qt').value.trim(),a=$('#qa').value.trim(),l=+$('#ql').value;if(!q||!a)return;
   if(dup(c,q,-1)){toast('هذا السؤال موجود في المجال');return}
-  c.q.push([l,q,a]);$('#qt').value='';$('#qa').value='';touch();renderAll();$('#qt').focus();toast('أُضيف السؤال');
+  if(!chkUrl(addMB.type(),addMB.url())){toast('رابط الملف غير صالح');return}
+  c.q.push(mkq(l,q,a,addMB.type(),addMB.url()));addMB.reset();$('#qt').value='';$('#qa').value='';touch();renderAll();$('#qt').focus();toast('أُضيف السؤال');
 });
 $('#btnBulk').addEventListener('click',function(){
   var c=catById(cur);if(!c)return;var ok=0,bad=0;
   $('#bulk').value.split('\n').forEach(function(line){
     if(!line.trim())return;var p=line.split('|');
-    var l=+String(p[0]).trim(),q=(p[1]||'').trim(),a=(p.slice(2).join('|')||'').trim();
-    if([1,2,3].indexOf(l)<0||!q||!a||q.length>170||a.length>60||dup(c,q,-1)){bad++;return}
-    c.q.push([l,q,a]);ok++;
+    var l=+String(p[0]).trim(),q=(p[1]||'').trim(),a,t='',u='';
+    if(p.length>=4&&/^[iavzb]$/.test((p[3]||'').trim())){a=(p[2]||'').trim();t=p[3].trim();u=(p.slice(4).join('|')||'').trim()}else a=(p.slice(2).join('|')||'').trim();
+    if([1,2,3].indexOf(l)<0||!q||!a||q.length>170||a.length>60||dup(c,q,-1)||!chkUrl(t,u)){bad++;return}
+    c.q.push(mkq(l,q,a,t,u));ok++;
   });
   if(ok){touch();renderAll()}
   $('#bulk').value='';toast('أُضيف '+ok+' سؤال'+(bad?' وتجاهلتُ '+bad+' سطراً (خطأ أو مكرر)':''));
 });
+$('#impBtn').addEventListener('click',function(){$('#impFile').click()});
 $('#impFile').addEventListener('change',function(e){
   var f=e.target.files[0];if(!f||!bank)return;var r=new FileReader();
   r.onload=function(){
     try{
       var j=JSON.parse(String(r.result)),cats=Array.isArray(j)?j:j.cats;if(!Array.isArray(cats))throw 0;
-      var addC=0,addQ=0,skip=0,last=null;
+      var addC=0,addQ=0,skip=0,last=null,addS=0;
+      if(!Array.isArray(j)&&Array.isArray(j.sections))j.sections.forEach(function(x){if(!x||!x.id||!x.name)return;var h=secs().filter(function(y){return y.id===x.id||norm(y.name)===norm(x.name)})[0];if(!h){secs().push({id:x.id,name:x.name});addS++}});
       cats.forEach(function(c){
         if(!c||typeof c.name!=='string'||!Array.isArray(c.q))return;
         var t=null;bank.cats.forEach(function(x){if((c.id&&x.id===c.id)||norm(x.name)===norm(c.name))t=x});
         if(!t){t={id:c.id||('c'+Date.now().toString(36)+addC),name:c.name,q:[]};bank.cats.push(t);addC++}
+        if(c.sec&&!t.sec&&secs().some(function(y){return y.id===c.sec}))t.sec=c.sec;
         c.q.forEach(function(x){
-          var q=Array.isArray(x)?String(x[1]||'').trim():'',a=Array.isArray(x)?String(x[2]||'').trim():'',l=Array.isArray(x)?+x[0]:0;
+          var q=Array.isArray(x)?String(x[1]||'').trim():'',a=Array.isArray(x)?String(x[2]||'').trim():'',l=Array.isArray(x)?+x[0]:0,m=Array.isArray(x)&&typeof x[3]==='string'&&/^[iavzb]\|/.test(x[3])?x[3]:'';
           if([1,2,3].indexOf(l)<0||!q||!a||q.length>170||a.length>60||dup(t,q,-1)){skip++;return}
-          t.q.push([l,q,a]);addQ++;
+          t.q.push(m?[l,q,a,m]:[l,q,a]);addQ++;
         });
         last=t;
       });
-      if(!addQ&&!addC){toast('لم يُضَف شيء: كل الأسئلة موجودة أصلاً أو الملف فارغ');}
+      if(!addQ&&!addC&&!addS){toast('لم يُضَف شيء: كل الأسئلة موجودة أصلاً أو الملف فارغ');}
       else{if(last)cur=last.id;shown=PAGE;editIdx=-1;touch();renderAll();toast('أُضيف '+addQ+' سؤال و'+addC+' مجال جديد'+(skip?' (تجاهلتُ '+skip+' مكرراً)':'')+'. اضغط «انشر الأسئلة على الموقع».')}
     }catch(err){toast('الملف ليس ملف أسئلة صالحاً')}
     e.target.value='';

@@ -4,19 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>لوحة تحكم عكاظ</title>
+<title>لوحة تحكم سوق عكاظ</title>
 
 <meta name="description" content="لوحة تحكم لتحرير أسئلة لعبة سوق عكاظ: إضافة مجالات وأسئلة وتعديلها وحذفها، فحص التكرار، تصدير ملف الأسئلة أو نشره مباشرة على مستودع GitHub لتصل التحديثات إلى التطبيق.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap">
 <style>
 /* Layout: two-pane editor. Categories rail on the right (RTL), question list and forms on the left; export/publish drawer below. Same brass-on-navy studio look as the game. */
 :root{
-  --stage:#0f1b2e; --stage-hi:#1f3453; --panel:#0f1c30; --field:#0a1424;
+  --stage:#0f1b2e; --stage-hi:#1f3453; --panel:#0f1c30; --field:var(--field);
   --tile:#2b4f7a; --tile-lo:#14263d; --line:#274466;
   --gold:#f0d78c; --gold-dk:#a8892b; --brass:#c9a24a;
   --cream:#eef3fa; --ink:#0f1b2e; --mute:#9fb3cc;
   --red:#e0574a; --teal:#35c096; --warn:#f0c46a;
-  --f:'Cairo','Segoe UI',Tahoma,'Noto Sans Arabic',Arial,sans-serif;
+  --r:16px; --edge:#2f4d73; --gold2:#d9bd6a; --panelbg:rgba(15,28,48,.9); --deep:#08101c; --f:'Cairo','Segoe UI',Tahoma,'Noto Sans Arabic',Arial,sans-serif;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -31,18 +31,18 @@ h1{font-size:clamp(1.5rem,4vw,2.1rem)}
 h2{font-size:1.2rem}
 .top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
 .stat{font:600 .95rem var(--f);color:var(--mute)}
-.btn{font:700 .95rem var(--f);color:var(--ink);background:linear-gradient(var(--gold),#d9bd6a);border:2px solid var(--gold-dk);border-radius:6px;box-shadow:0 3px 0 var(--gold-dk),0 5px 0 #000;padding:.45em 1em;cursor:pointer}
+.btn{font:700 .95rem var(--f);color:var(--ink);background:linear-gradient(var(--gold),var(--gold2));border:2px solid var(--gold-dk);border-radius:var(--r);box-shadow:0 3px 0 var(--gold-dk),0 5px 0 #000;padding:.45em 1em;cursor:pointer}
 .btn:active{transform:translateY(2px)}
-.btn.ghost{background:var(--tile-lo);color:var(--cream);border-color:#2f4d73;box-shadow:0 3px 0 #08101c,0 5px 0 #000}
+.btn.ghost{background:var(--tile-lo);color:var(--cream);border-color:var(--edge);box-shadow:0 3px 0 var(--deep),0 5px 0 #000}
 .btn.red{background:linear-gradient(#e86a5d,#c23a2d);color:#fff;border-color:#6f1912;box-shadow:0 3px 0 #6f1912,0 5px 0 #000}
 .btn.sm{font-size:.85rem;padding:.25em .7em;box-shadow:0 2px 0 #000}
 .btn:disabled{opacity:.4;cursor:not-allowed}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.panel{background:rgba(15,28,48,.9);border:2px solid var(--brass);box-shadow:inset 0 0 0 4px #0a1424,0 5px 0 #000;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.panel{background:var(--panelbg);border:2px solid var(--brass);box-shadow:inset 0 0 0 4px var(--field),0 5px 0 #000;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
 .grid{display:grid;grid-template-columns:290px minmax(0,1fr);gap:14px;align-items:start}
 .field{display:flex;flex-direction:column;gap:4px;min-width:0}
 .field label{font:600 .85rem var(--f);color:var(--mute)}
-input[type=text],input[type=password],select,textarea{background:var(--field);border:2px solid #2f4d73;border-radius:4px;padding:.4em .6em;width:100%;min-width:0}
+input[type=text],input[type=password],select,textarea{background:var(--field);border:2px solid var(--edge);border-radius:var(--r);padding:.4em .6em;width:100%;min-width:0}
 textarea{min-height:4.4em;resize:vertical}
 .f2{display:grid;grid-template-columns:130px minmax(0,1fr);gap:8px}
 .cat{display:grid;grid-template-columns:1fr auto;gap:2px 8px;width:100%;text-align:start;background:var(--field);border:2px solid var(--line);padding:8px 10px;cursor:pointer;min-width:0}
@@ -75,11 +75,11 @@ textarea{min-height:4.4em;resize:vertical}
 
 /* ---- tabs / customization ---- */
 .tabs{display:flex;flex-wrap:wrap;gap:8px}
-.tabs .tab{font:800 1rem var(--f);color:var(--cream);background:var(--tile-lo);border:2px solid #2f4d73;border-radius:6px;padding:.45em 1.1em;cursor:pointer;box-shadow:0 3px 0 #000}
-.tabs .tab[aria-selected=true]{background:linear-gradient(var(--gold),#d9bd6a);color:var(--ink);border-color:var(--gold-dk)}
+.tabs .tab{font:800 1rem var(--f);color:var(--cream);background:var(--tile-lo);border:2px solid var(--edge);border-radius:var(--r);padding:.45em 1.1em;cursor:pointer;box-shadow:0 3px 0 #000}
+.tabs .tab[aria-selected=true]{background:linear-gradient(var(--gold),var(--gold2));color:var(--ink);border-color:var(--gold-dk)}
 .chip{font:700 .85rem var(--f);background:var(--warn);color:var(--ink);border:2px solid var(--gold-dk);border-radius:20px;padding:.15em .8em;cursor:pointer}
 .warn{color:var(--warn)}
-input[type=number],input[type=search]{background:var(--field);border:2px solid #2f4d73;border-radius:4px;padding:.4em .6em;width:100%;min-width:0}
+input[type=number],input[type=search]{background:var(--field);border:2px solid var(--edge);border-radius:var(--r);padding:.4em .6em;width:100%;min-width:0}
 .chk{display:flex;gap:8px;align-items:center;cursor:pointer}.chk input{width:20px;height:20px;accent-color:var(--gold);flex:none}
 .sub{border:1px solid var(--line);background:rgba(0,0,0,.18);padding:12px;display:flex;flex-direction:column;gap:10px;min-width:0}
 .sub h3{font-size:1.05rem}
@@ -88,7 +88,7 @@ input[type=number],input[type=search]{background:var(--field);border:2px solid #
 .warnbox{background:rgba(224,87,74,.18);border:2px solid var(--red);padding:8px 10px;font-weight:700}
 .colors{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
 .cw{display:flex;flex-direction:column;gap:4px;align-items:flex-start}.cw label{font:600 .8rem var(--f);color:var(--mute)}
-input[type=color]{width:100%;min-width:44px;height:42px;border:2px solid #2f4d73;background:var(--field);padding:2px;cursor:pointer}
+input[type=color]{width:100%;min-width:44px;height:42px;border:2px solid var(--edge);background:var(--field);padding:2px;cursor:pointer}
 .cwi{display:flex;gap:6px;align-items:center;font:600 .85rem var(--f);color:var(--mute)}.cwi input[type=color]{width:56px;height:34px}
 .rng{display:flex;gap:10px;align-items:center}.rng input{flex:1;accent-color:var(--gold)}.rng output{min-width:3.5em;text-align:end;color:var(--gold);font-weight:700}
 .f3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.f2e{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -108,7 +108,7 @@ input[type=color]{width:100%;min-width:44px;height:42px;border:2px solid #2f4d73
 <main class="wrap" id="app">
   <div class="top">
     <h1>لوحة تحكم سوق عكاظ</h1>
-    <div class="row"><button class="chip" type="button" id="cfgChip" hidden>إعدادات غير منشورة</button><button class="chip" type="button" id="todoBtn" style="order:-1">🔔 تنبيهاتي <b id="todoN"></b></button><span class="stat">نسخة اللوحة 5</span> <span class="stat" id="stat"></span></div>
+    <div class="row"><button class="chip" type="button" id="cfgChip" hidden>إعدادات غير منشورة</button><button class="chip" type="button" id="todoBtn" style="order:-1">🔔 تنبيهاتي <b id="todoN"></b></button><span class="stat">نسخة اللوحة 6</span> <span class="stat" id="stat"></span></div>
   </div>
   <nav class="tabs" id="mainTabs" aria-label="الأقسام"></nav>
 
@@ -293,7 +293,7 @@ input[type=color]{width:100%;min-width:44px;height:42px;border:2px solid #2f4d73
   </div>
 </main>
 <div id="toast" role="status" hidden></div>
-<script type="application/json" id="okaz-def">{"v":1,"app":{"kicker":"سوق","title":"عكاظ","showStats":true,"footer":"","menuCols":1},"theme":{"stage":"#0f1b2e","stageHi":"#1f3453","tile":"#2b4f7a","tileHi":"#3f6fa3","tileLo":"#14263d","gold":"#f0d78c","goldDk":"#a8892b","brass":"#c9a24a","cream":"#eef3fa","ink":"#0f1b2e","mute":"#9fb3cc","red":"#d24134","teal":"#1fa077","font":"Cairo","fontTitle":"Cairo","planks":false,"customCss":"","radius":6,"btnScale":1,"logoScale":1},"home":[{"id":"b-start","type":"start","label":"ابدأ لعبة جديدة","style":"primary","visible":true},{"id":"b-mine","type":"mine","label":"أسئلتي ومقاطعي الصوتية","style":"ghost","visible":false},{"id":"b-sfx","type":"sfx","label":"الأصوات","style":"ghost","visible":true},{"id":"b-rules","type":"rules","label":"كيف تُلعب؟","style":"ghost","visible":true}],"pages":[],"game":{"points":[200,400,600],"timers":[30,45,60,90],"defTimer":45,"minCats":3,"maxCats":8,"helps":{"x2":true,"hint":true,"swap":true},"pause":true,"adjust":true,"adjustStep":100,"random":true,"endBtn":true,"teamNames":["الفريق الأول","الفريق الثاني"]},"labels":{"setupTitle":"تجهيز اللعبة","teamsLabel":"الفريقان","team1Label":"اسم الفريق الأول","team2Label":"اسم الفريق الثاني","timeLabel":"وقت السؤال","secLong":"ثانية","catsLabel":"اختر من {min} إلى {max} مجالات","selInfo":"المختار {n} من {max}","btnRand":"اختيار عشوائي","btnClear":"مسح","btnGo":"ابدأ","back":"رجوع","turn":"الدور على","legend":"يختار الفريق صاحب الدور خانة من عمود لونه","btnEnd":"إنهاء اللعبة","btnEndSure":"اضغط مرة أخرى للتأكيد","diff1":"سهل","diff2":"متوسط","diff3":"صعب جداً","helpX2":"نقاط ×٢","helpHint":"تلميح","helpSwap":"تبديل السؤال","pipX2":"×٢","pipHint":"تلميح","pipSwap":"تبديل","pause":"إيقاف","resume":"استئناف","reveal":"اكشف الجواب","who":"من أجاب إجابة صحيحة؟","none":"لا أحد","answer":"الجواب","timeUp":"انتهى الوقت","sec":"ث","endKicker":"انتهت الجولة","winner":"الفائز: ","tie":"تعادل","btnAgain":"جولة جديدة بنفس الفريقين","btnMenu":"القائمة الرئيسية","rulesTitle":"كيف تُلعب؟","mineTitle":"أسئلتي ومقاطعي","sfxTitle":"الأصوات","stats":"{total} سؤال مكتوب · {cats} مجالاً · مجالان بأسئلة لا تنتهي","statsNoTotal":"{cats} مجالاً"},"rules":["اختر ٣ إلى ٨ مجالات وسمِّ الفريقين. يحتاج الحكم إلى جهاز واحد فقط.","لكل فريق ثلاثة أسئلة في كل مجال: ٢٠٠ نقطة سهل، ٤٠٠ متوسط، ٦٠٠ صعب جداً.","يختار الفريق صاحب الدور خانة من عمود لونه، فيظهر السؤال ويبدأ العدّاد.","بعد الكشف عن الجواب يضغط الحكم على الفريق الذي أجاب صح لينال النقاط. إن أخطأ صاحب الدور وأجاب الفريق الآخر صح فالنقاط له.","لكل فريق مرة واحدة في اللعبة: مضاعفة النقاط، تلميح، وتبديل السؤال.","لا يتكرر سؤال على هذا الجهاز حتى تنتهي أسئلة المجال كلها. مجالا «حساب وذكاء» و«عواصم وأعلام» يولّدان سؤالاً جديداً في كل مرة.","إذا أخطأ الحكم أو سُجّلت نقاط بالغلط فأزرار + و − تحت نتيجة كل فريق تعدّلها."],"shop":{"enabled":true,"freeRounds":6,"priceEach":150,"currency":"ل.س","packs":[1,5,10],"whatsapp":"0980987721","countryCode":"963","pub":{"kty":"EC","crv":"P-256","x":"EeB7ryw0slvP5lnZ3vg6mUAZAF3TDtj0cF3qv2dKr18","y":"kWJZh7VGe-s3gBRR6z7w9KYQrXw1Uvquk2oa2-8vxG0"},"t":{"buyBtn":"اشترِ باقات","free":"جولة مجانية","bal":"رصيدك","rounds":"جولات","none":"لا جولات","welcomeTitle":"أهلاً بك في سوق عكاظ","welcomeText":"سجّل اسمك لتبدأ. ستحصل على جولة مجانية واحدة.","welcomeBtn":"ابدأ","namePh":"اسمك","wallTitle":"انتهت جولتك المجانية","wallText":"للاستمرار في اللعب، اشترِ باقة من الزر في أعلى الشاشة على اليسار.","shopTitle":"باقات الجولات","priceLine":"{n} جولة","contactText":"للشراء تواصل معنا عبر واتساب وأرسل رقم حسابك، وسنفعّل لك الباقة.","waBtn":"تواصل عبر واتساب","codeLabel":"لديك كود تفعيل؟","codeBtn":"فعّل","codePh":"الصق الكود هنا","okMsg":"تمت إضافة {n} جولة إلى رصيدك","badCode":"الكود غير صالح","usedCode":"هذا الكود مستخدم من قبل","otherAcct":"هذا الكود مخصص لحساب آخر","close":"إغلاق","acct":"رقم حسابك","copy":"نسخ","copied":"تم النسخ","waMsg":"مرحباً، أريد شراء {n} جولة ({price} {cur}). رقم حسابي: {id}","payTitle":"طريقة الدفع","payText":"1) تواصل معنا أولاً عبر واتساب.\n2) حوّل المبلغ عبر سيريتل كاش إلى الرقم: {num}\n3) أرسل لنا إثبات التحويل مع رقم حسابك، وسنرسل لك كود التفعيل.","pick":"اختر الباقة","total":"المبلغ"},"syriatel":"0980987721","barPos":"tl"},"notes":{"home":"","setup":"","board":"","q":"","end":"","rules":""}}</script>
+<script type="application/json" id="okaz-def">{"v":1,"app":{"kicker":"سوق","title":"عكاظ","showStats":true,"footer":"","menuCols":1,"darkToggle":true,"darkDefault":false},"theme":{"stage":"#0f1b2e","stageHi":"#1f3453","tile":"#2b4f7a","tileHi":"#3f6fa3","tileLo":"#14263d","gold":"#f0d78c","goldDk":"#a8892b","brass":"#c9a24a","cream":"#eef3fa","ink":"#0f1b2e","mute":"#9fb3cc","red":"#d24134","teal":"#1fa077","font":"Cairo","fontTitle":"Cairo","planks":false,"customCss":"","radius":16,"btnScale":1,"logoScale":1},"home":[{"id":"b-start","type":"start","label":"ابدأ لعبة جديدة","style":"primary","visible":true},{"id":"b-mine","type":"mine","label":"أسئلتي ومقاطعي الصوتية","style":"ghost","visible":false},{"id":"b-sfx","type":"sfx","label":"الأصوات","style":"ghost","visible":true},{"id":"b-rules","type":"rules","label":"كيف تُلعب؟","style":"ghost","visible":true}],"pages":[],"game":{"points":[200,400,600],"timers":[30,45,60,90],"defTimer":45,"minCats":3,"maxCats":8,"helps":{"x2":true,"hint":true,"swap":true},"pause":true,"adjust":true,"adjustStep":100,"random":true,"endBtn":true,"teamNames":["الفريق الأول","الفريق الثاني"]},"labels":{"setupTitle":"تجهيز اللعبة","teamsLabel":"الفريقان","team1Label":"اسم الفريق الأول","team2Label":"اسم الفريق الثاني","timeLabel":"وقت السؤال","secLong":"ثانية","catsLabel":"اختر من {min} إلى {max} مجالات","selInfo":"المختار {n} من {max}","btnRand":"اختيار عشوائي","btnClear":"مسح","btnGo":"ابدأ","back":"رجوع","turn":"الدور على","legend":"يختار الفريق صاحب الدور خانة من عمود لونه","btnEnd":"إنهاء اللعبة","btnEndSure":"اضغط مرة أخرى للتأكيد","diff1":"سهل","diff2":"متوسط","diff3":"صعب جداً","helpX2":"نقاط ×٢","helpHint":"تلميح","helpSwap":"تبديل السؤال","pipX2":"×٢","pipHint":"تلميح","pipSwap":"تبديل","pause":"إيقاف","resume":"استئناف","reveal":"اكشف الجواب","who":"من أجاب إجابة صحيحة؟","none":"لا أحد","answer":"الجواب","timeUp":"انتهى الوقت","sec":"ث","endKicker":"انتهت الجولة","winner":"الفائز: ","tie":"تعادل","btnAgain":"جولة جديدة بنفس الفريقين","btnMenu":"القائمة الرئيسية","rulesTitle":"كيف تُلعب؟","mineTitle":"أسئلتي ومقاطعي","sfxTitle":"الأصوات","stats":"{total} سؤال مكتوب · {cats} مجالاً · مجالان بأسئلة لا تنتهي","statsNoTotal":"{cats} مجالاً"},"rules":["اختر ٣ إلى ٨ مجالات وسمِّ الفريقين. يحتاج الحكم إلى جهاز واحد فقط.","لكل فريق ثلاثة أسئلة في كل مجال: ٢٠٠ نقطة سهل، ٤٠٠ متوسط، ٦٠٠ صعب جداً.","يختار الفريق صاحب الدور خانة من عمود لونه، فيظهر السؤال ويبدأ العدّاد.","بعد الكشف عن الجواب يضغط الحكم على الفريق الذي أجاب صح لينال النقاط. إن أخطأ صاحب الدور وأجاب الفريق الآخر صح فالنقاط له.","لكل فريق مرة واحدة في اللعبة: مضاعفة النقاط، تلميح، وتبديل السؤال.","لا يتكرر سؤال على هذا الجهاز حتى تنتهي أسئلة المجال كلها. مجالا «حساب وذكاء» و«عواصم وأعلام» يولّدان سؤالاً جديداً في كل مرة.","إذا أخطأ الحكم أو سُجّلت نقاط بالغلط فأزرار + و − تحت نتيجة كل فريق تعدّلها."],"shop":{"enabled":true,"freeRounds":6,"priceEach":150,"currency":"ل.س","packs":[1,5,10],"whatsapp":"0980987721","countryCode":"963","pub":{"kty":"EC","crv":"P-256","x":"EeB7ryw0slvP5lnZ3vg6mUAZAF3TDtj0cF3qv2dKr18","y":"kWJZh7VGe-s3gBRR6z7w9KYQrXw1Uvquk2oa2-8vxG0"},"t":{"buyBtn":"اشترِ باقات","free":"جولة مجانية","bal":"رصيدك","rounds":"جولات","none":"لا جولات","welcomeTitle":"أهلاً بك في سوق عكاظ","welcomeText":"سجّل اسمك لتبدأ. ستحصل على جولة مجانية واحدة.","welcomeBtn":"ابدأ","namePh":"اسمك","wallTitle":"انتهت جولتك المجانية","wallText":"للاستمرار في اللعب، اشترِ باقة من الزر في أعلى الشاشة على اليسار.","shopTitle":"باقات الجولات","priceLine":"{n} جولة","contactText":"للشراء تواصل معنا عبر واتساب وأرسل رقم حسابك، وسنفعّل لك الباقة.","waBtn":"تواصل عبر واتساب","codeLabel":"لديك كود تفعيل؟","codeBtn":"فعّل","codePh":"الصق الكود هنا","okMsg":"تمت إضافة {n} جولة إلى رصيدك","badCode":"الكود غير صالح","usedCode":"هذا الكود مستخدم من قبل","otherAcct":"هذا الكود مخصص لحساب آخر","close":"إغلاق","acct":"رقم حسابك","copy":"نسخ","copied":"تم النسخ","waMsg":"مرحباً، أريد شراء {n} جولة ({price} {cur}). رقم حسابي: {id}","payTitle":"طريقة الدفع","payText":"1) تواصل معنا أولاً عبر واتساب.\n2) حوّل المبلغ عبر سيريتل كاش إلى الرقم: {num}\n3) أرسل لنا إثبات التحويل مع رقم حسابك، وسنرسل لك كود التفعيل.","pick":"اختر الباقة","total":"المبلغ"},"syriatel":"0980987721","barPos":"tl"},"notes":{"home":"","setup":"","board":"","q":"","end":"","rules":""},"tournaments":[],"intro":{"on":true,"tag":"أسئلة • تحدّي • لمّة"},"how":{"lines":[]},"themeDark":{"stage":"#0a0e15","stageHi":"#161e2c","tile":"#233447","tileHi":"#34506b","tileLo":"#0f1620","gold":"#f0d78c","goldDk":"#a8892b","brass":"#c9a24a","cream":"#eef3fa","ink":"#0f1b2e","mute":"#9fb3cc","red":"#d24134","teal":"#1fa077"}}</script>
 
 <script>
 (function(){
@@ -618,7 +618,7 @@ function renderTodo(){
   });
   todoCount();
 }
-window.__okazQ={renderTodo:renderTodo};
+window.__okazQ={upMedia:upMedia,renderTodo:renderTodo,cats:function(){if(!bank||!bank.cats)return [];return bank.cats.map(function(c){var n=0;(c.q||[]).forEach(function(x){if(!(x[3]&&/\|$/.test(x[3])))n++});return {id:c.id,name:c.name,n:n}})}};
 
 /* export */
 function out(){bank.v=Date.now();return JSON.stringify(bank)}
@@ -749,7 +749,21 @@ function state(){
 
 /* ---------- preview ---------- */
 function prevWin(){var f=$('#prev');return f&&f.contentWindow}
-function post(){var w=prevWin();if(w)w.postMessage({type:'okaz-config',config:CFG},'*')}
+function applyAdminTheme(){
+  var t=(CFG&&CFG.theme)||{},r=document.documentElement.style;
+  if(store.get('okaz_adm_dark')==='1'&&CFG&&CFG.themeDark)t=Object.assign({},t,CFG.themeDark);
+  function hx(c){c=String(c||'').replace('#','');if(c.length===3)c=c.replace(/./g,'$&$&');return /^[0-9a-f]{6}$/i.test(c)?[parseInt(c.slice(0,2),16),parseInt(c.slice(2,4),16),parseInt(c.slice(4,6),16)]:null}
+  function mx(a,b,k){var x=hx(a),y=hx(b);if(!x||!y)return a;var o=x.map(function(v,i){return Math.round(v*(1-k)+y[i]*k)});return '#'+o.map(function(v){return v.toString(16).padStart(2,'0')}).join('')}
+  function ok(c){return hx(c)?c:null}
+  function set(k,v){if(v)r.setProperty(k,v)}
+  set('--stage',ok(t.stage));set('--stage-hi',ok(t.stageHi));set('--tile',ok(t.tile));set('--tile-lo',ok(t.tileLo));
+  set('--gold',ok(t.gold));set('--gold-dk',ok(t.goldDk));set('--brass',ok(t.brass));set('--cream',ok(t.cream));set('--ink',ok(t.ink));set('--mute',ok(t.mute));
+  set('--red',ok(t.red));set('--teal',ok(t.teal));
+  if(hx(t.stage)&&hx(t.tile)){set('--panel',mx(t.stage,'#000000',.2));set('--field',mx(t.stage,'#000000',.32));set('--deep',mx(t.stage,'#000000',.5));set('--edge',mx(t.tile,t.stage,.3));set('--line',mx(t.tile,t.stage,.35));var x=hx(mx(t.stage,'#000000',.2));set('--panelbg','rgba('+x.join(',')+',.9)')}
+  if(hx(t.gold)&&hx(t.brass))set('--gold2',mx(t.gold,t.brass,.45));
+  if(t.radius!=null)set('--r',(+t.radius)+'px');
+}
+function post(){applyAdminTheme();var w=prevWin();if(w)w.postMessage({type:'okaz-config',config:CFG},'*')}
 function goto(sc){curScreen=sc;var w=prevWin();if(w)w.postMessage({type:'okaz-goto',screen:sc},'*')}
 window.addEventListener('message',function(e){
   var w=prevWin();if(!w||e.source!==w||!e.data||e.data.type!=='okaz-ready')return;
@@ -840,6 +854,7 @@ function ghUpsert(c,path,textBody,message){
 var saving=false;
 function saveCfg(btn,msg){
   if(saving)return;
+  if(window.__cfgFail){msg.className='note bad';msg.textContent='لا يمكن الحفظ: لم يتم تحميل إعداداتك المنشورة. تحقق من رابط اللعبة ثم أعد فتح اللوحة.';return}
   var pr=problems();
   if(pr.length){msg.className='note bad';msg.textContent='لا يمكن الحفظ: '+pr[0];return}
   var c=conn();
@@ -869,7 +884,7 @@ function saveBar(id,stId,msgId){
 }
 
 /* ---------- section: customize ---------- */
-var STABS=[['home','الأزرار والصفحات'],['look','الشكل والألوان'],['texts','النصوص'],['rules','قواعد اللعبة']];
+var STABS=[['home','الأزرار والصفحات'],['look','الشكل والألوان'],['texts','النصوص'],['rules','قواعد اللعبة'],['tours','البطولات'],['intro','المقدمة'],['how','فيديو الشرح']];
 function ctl(){return $('#edCtl')}
 function slug(){return 'x'+Date.now().toString(36)+(uid++)}
 
@@ -951,6 +966,16 @@ function renderLook(){
   var k=card('الألوان واحداً واحداً');var g=el('div','colors');
   COLORS.forEach(function(cl){var w=el('div','cw'),l=el('label',null,cl[1]);l.htmlFor='col_'+cl[0];w.appendChild(colorIn(T[cl[0]],function(v){T[cl[0]]=v},'col_'+cl[0]));w.appendChild(l);g.appendChild(w)});
   k.appendChild(g);c.appendChild(k);
+  var dk=card('الوضع الداكن');dk.appendChild(note('زر صغير (☾) في اللعبة يبدّل بين الوضع العادي والداكن، والزائر يختار ويُحفظ اختياره. هنا تحدد ألوان الوضع الداكن بنفس الطريقة. الوضع العادي هو ألوانك أعلاه ولا يتغير.'));
+  CFG.themeDark=CFG.themeDark||clone(DEF.themeDark||{});var TD=CFG.themeDark;
+  dk.appendChild(check('إظهار زر الوضع الداكن في اللعبة',CFG.app.darkToggle!==false,function(v){CFG.app.darkToggle=v}));
+  dk.appendChild(check('البدء بالوضع الداكن للزوّار الجدد',!!CFG.app.darkDefault,function(v){CFG.app.darkDefault=v}));
+  var pv=el('div','row'),b1=el('button','btn sm','معاينة الداكن');b1.type='button';b1.onclick=function(){post();var w=prevWin();if(w)w.postMessage({type:'okaz-dark',on:true},'*')};
+  var b2=el('button','btn sm ghost','معاينة العادي');b2.type='button';b2.onclick=function(){post();var w=prevWin();if(w)w.postMessage({type:'okaz-dark',on:false},'*')};
+  var b3=el('button','btn sm ghost','نسخ ألوان العادي إلى الداكن');b3.type='button';b3.onclick=function(){COLORS.forEach(function(cl){TD[cl[0]]=T[cl[0]]});changed();post();renderLook()};
+  pv.appendChild(b1);pv.appendChild(b2);pv.appendChild(b3);dk.appendChild(pv);
+  var g2=el('div','colors');COLORS.forEach(function(cl){var w=el('div','cw'),l=el('label',null,cl[1]);l.htmlFor='dcol_'+cl[0];w.appendChild(colorIn(TD[cl[0]]||T[cl[0]],function(v){TD[cl[0]]=v},'dcol_'+cl[0]));w.appendChild(l);g2.appendChild(w)});
+  dk.appendChild(g2);c.appendChild(dk);
   var f=card('الخطوط والأحجام والزوايا');
   var fo=FONTS.map(function(x){return [x,x]});
   f.appendChild(field('خط النصوص',sel(fo,T.font,function(v){T.font=v})));
@@ -1001,15 +1026,121 @@ function renderRules(){
   q.appendChild(text(CFG.rules.join('\n'),function(v){CFG.rules=v.split('\n').map(function(s){return s.trim()}).filter(Boolean)},{area:1,rows:9}));c.appendChild(q);
 }
 
+function tourSign(tid,acct,done){
+  var raw=ls2('okaz_pk');if(!raw){done(null,'الصق مفتاح الإدارة في تبويب «الاشتراكات» أولاً');return}
+  if(!/^[A-Z0-9]{4,8}$/.test(acct)){done(null,'رقم الحساب غير صحيح');return}
+  var ra=new Uint8Array(5);crypto.getRandomValues(ra);var cid='T:'+tid+':';for(var i=0;i<ra.length;i++)cid+=ra[i].toString(16).padStart(2,'0');
+  var payload=new TextEncoder().encode(cid+'|'+acct+'|1');
+  crypto.subtle.importKey('jwk',JSON.parse(raw),{name:'ECDSA',namedCurve:'P-256'},false,['sign']).then(function(k){return crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},k,payload)}).then(function(sig){
+    function b(buf){var u=new Uint8Array(buf),o='';for(var i=0;i<u.length;i++)o+=String.fromCharCode(u[i]);return btoa(o).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+    done(b(payload)+'.'+b(sig))}).catch(function(){done(null,'تعذّر التوقيع، تأكد من المفتاح')});
+}
+function ls2(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function renderTours(){
+  var c=ctl();c.textContent='';CFG.tournaments=CFG.tournaments||[];
+  var intro=card('البطولات');intro.appendChild(note('أنشئ بطولة، حدّد المجالات والرسم والمواعيد، ثم اضغط «حفظ ونشر». عند تسجيل لاعب: ادخل رقم حسابه في أسفل البطولة لتولّد له كود تسجيل وأرسله له.'));
+  var add=el('button','btn sm','+ بطولة جديدة');add.type='button';
+  add.onclick=function(){var id='t'+Date.now().toString(36);CFG.tournaments.push({id:id,name:'بطولة جديدة',desc:'',fee:100,start:'',end:'',prize:'',rules:[],cats:[],time:45,attempts:1,status:'open'});changed();post();renderTours()};
+  intro.appendChild(add);c.appendChild(intro);
+  CFG.tournaments.forEach(function(t,ti){
+    var a=card(t.name||'بطولة');
+    a.appendChild(field('اسم البطولة',text(t.name,function(v){t.name=v},{max:60})));
+    a.appendChild(field('وصف مختصر',text(t.desc,function(v){t.desc=v},{area:1,rows:2})));
+    var r1=el('div','f3');
+    r1.appendChild(field('رسم التسجيل (ل.س)',num(t.fee,function(v){t.fee=v},0,10000000)));
+    r1.appendChild(field('وقت السؤال (ثانية)',num(t.time,function(v){t.time=v},10,600)));
+    r1.appendChild(field('عدد المحاولات',num(t.attempts,function(v){t.attempts=v},1,50)));a.appendChild(r1);
+    var r2=el('div','f2e');
+    var s1=text(t.start,function(v){t.start=v},{ltr:1,ph:'2026-12-30'});s1.type='date';
+    var s2=text(t.end,function(v){t.end=v},{ltr:1,ph:'2026-12-31'});s2.type='date';
+    r2.appendChild(field('تبدأ',s1));r2.appendChild(field('تنتهي',s2));a.appendChild(r2);
+    a.appendChild(field('الحالة',sel([['open','مفتوحة (حسب التواريخ)'],['closed','مغلقة'],['hidden','مخفية']],t.status||'open',function(v){t.status=v;changed()})));
+    a.appendChild(field('الجائزة',text(t.prize,function(v){t.prize=v},{max:80})));
+    a.appendChild(field('قواعد إضافية (كل سطر قاعدة)',text((t.rules||[]).join('\n'),function(v){t.rules=v.split('\n').map(function(x){return x.trim()}).filter(Boolean)},{area:1,rows:3})));
+    var cats=window.__okazQ&&window.__okazQ.cats?window.__okazQ.cats():[];
+    var box=el('div','field');box.appendChild(el('label',null,'مجالات البطولة (٣ إلى ٨، يُفضَّل مجالات فيها أسئلة جاهزة)'));
+    if(cats.length){
+      var q=el('input');q.type='search';q.placeholder='ابحث عن مجال…';box.appendChild(q);
+      var lst=el('div','tcl');lst.style.cssText='max-height:220px;overflow:auto;border:1px solid #3f6fa3;padding:6px;display:grid;gap:4px';
+      var items=cats.map(function(k){var l=el('label','chk'),i=el('input');i.type='checkbox';i.checked=(t.cats||[]).indexOf(k.id)>=0;
+        i.addEventListener('change',function(){t.cats=t.cats||[];var ix=t.cats.indexOf(k.id);if(i.checked&&ix<0)t.cats.push(k.id);if(!i.checked&&ix>=0)t.cats.splice(ix,1);changed();cnt.textContent='المحدد: '+t.cats.length});
+        l.appendChild(i);l.appendChild(document.createTextNode(' '+k.name+' ('+k.n+')'));l.dataset.n=k.name;lst.appendChild(l);return l});
+      q.oninput=function(){items.forEach(function(l){l.hidden=q.value&&l.dataset.n.indexOf(q.value)<0})};
+      box.appendChild(lst);var cnt=el('div','note','المحدد: '+(t.cats||[]).length);box.appendChild(cnt);
+    }else{
+      box.appendChild(note('افتح تبويب «الأسئلة» أولاً ليتم تحميل المجالات، أو اكتب معرّفاتها هنا مفصولة بفاصلة.'));
+      box.appendChild(text((t.cats||[]).join(','),function(v){t.cats=v.split(/[,،\s]+/).filter(Boolean)},{ltr:1}));
+    }
+    a.appendChild(box);
+    var g=card('كود تسجيل لاعب');
+    var ac=el('input');ac.type='text';ac.placeholder='رقم حساب اللاعب';ac.dir='ltr';ac.maxLength=8;ac.style.textTransform='uppercase';
+    var out=el('textarea');out.rows=3;out.readOnly=true;out.dir='ltr';var m=el('div','note');
+    var gb=el('button','btn sm','توليد كود التسجيل');gb.type='button';
+    var wa=el('a','btn ghost sm','إرسال عبر واتساب');wa.target='_blank';wa.rel='noopener noreferrer';wa.hidden=true;
+    gb.onclick=function(){var acct=ac.value.trim().toUpperCase();tourSign(t.id,acct,function(code,err){if(!code){m.textContent=err;m.className='note bad';return}out.value=code;m.textContent='تم إنشاء كود تسجيل لحساب '+acct;m.className='note ok';wa.hidden=false;wa.href='https://wa.me/?text='+encodeURIComponent('كود التسجيل في بطولة «'+t.name+'» لحسابك '+acct+':\n'+code)})};
+    g.appendChild(ac);g.appendChild(gb);g.appendChild(out);g.appendChild(wa);g.appendChild(m);a.appendChild(g);
+    a.appendChild(confirmBtn('حذف البطولة','red',function(){CFG.tournaments.splice(ti,1);changed();post();renderTours()},'تأكيد الحذف؟'));
+    c.appendChild(a);
+  });
+}
+
+function renderHow(){
+  var c=ctl();c.textContent='';var H=CFG.how=CFG.how||{};H.lines=H.lines||[];
+  var a=card('صفحة «كيف تلعب»');a.appendChild(note('أنيميشن بيت فيه أصحاب على موبايلاتهم، واحد تخطر له فكرة ويفتحون اللعبة على اللابتوب، وتقرّب الكاميرا ويبدأ الشرح. هنا تعدّل نصوص الشرح فقط.'));
+  var t=el('button','btn sm','▶ جرّب الصفحة الآن');t.type='button';t.onclick=function(){post();setTimeout(function(){goto('rules')},120)};a.appendChild(t);c.appendChild(a);
+  var def=['اختاروا المجالات اللي بتحبوها، وكل فريق بيختار شو بدو.','هي اللوحة: ٢٠٠ للسهل، ٤٠٠ للمتوسط و٦٠٠ للصعب. اللي دوره بيختار الخانة.','انفتح السؤال! الوقت عم يعدّ، جاوبوا قبل ما يخلص.','اكشفوا الجواب، وإذا كان صح الفريق بياخد النقاط.','وإذا بدكم تضاعفوا نقاطكم، دوسوا زر التدبيل قبل ما تختاروا السؤال.','وبالآخر، الفريق اللي معه نقاط أكتر هو البطل!'];
+  var d=card('نصوص المشاهد');
+  def.forEach(function(x,i){d.appendChild(field('المشهد '+(i+1),text(H.lines[i]||x,function(v){H.lines[i]=v},{area:1,rows:2,max:200})))});
+  c.appendChild(d);
+}
+function renderIntro(){
+  var c=ctl();c.textContent='';var I=CFG.intro=CFG.intro||{};
+  function R(label,key,def,min,max,step,unit){return field(label,range(I[key]==null?def:I[key],function(v){I[key]=v},min,max,step,function(v){return v+(unit||'')}))}
+  var a=card('مقدمة الافتتاح');a.appendChild(note('تظهر صور المجالات (اللي رفعتها) بشاشات سريعة ثم فسيفساء ثم اسم اللعبة. كل شيء هنا بيدك. الألوان تتبع ألوان اللعبة. بعد أي تعديل اضغط «جرّب».'));
+  a.appendChild(check('تشغيل المقدمة',I.on!==false,function(v){I.on=v}));
+  var t=el('button','btn sm','▶ جرّب المقدمة الآن');t.type='button';t.onclick=function(){post();setTimeout(function(){goto('intro')},120)};a.appendChild(t);
+  var rs=el('button','btn sm ghost','↺ رجّع الإعدادات الأصلية');rs.type='button';rs.onclick=function(){['speed','count','shuffle','anim','flash','shake','zoom','shade','capSize','capPos','fit','mosaic','mosaicMs','titleMs','titleScale','tagSize','fadeMs'].forEach(function(k){delete I[k]});changed();post();renderIntro()};a.appendChild(rs);
+  c.appendChild(a);
+  var s1=card('السرعة والعدد');
+  s1.appendChild(R('سرعة اللقطات (مدة كل صورة)','speed',260,100,1500,10,' مللي ثانية'));
+  s1.appendChild(R('عدد اللقطات','count',18,3,40,1,''));
+  s1.appendChild(check('ترتيب عشوائي في كل مرة',I.shuffle!==false,function(v){I.shuffle=v}));
+  s1.appendChild(R('مدة ظهور الاسم','titleMs',2900,1200,10000,100,' مللي ثانية'));
+  s1.appendChild(R('مدة الاختفاء في النهاية','fadeMs',900,200,2500,50,' مللي ثانية'));
+  c.appendChild(s1);
+  var s2=card('الصور');
+  s2.appendChild(field('طريقة ظهور الصورة',sel([['mix','متنوعة'],['zoom','تكبير'],['slide','انزلاق'],['spin','دوران'],['drop','سقوط'],['fade','تلاشي']],I.anim||'mix',function(v){I.anim=v})));
+  s2.appendChild(field('ملء الصورة',sel([['cover','تعبئة كاملة (قصّ الأطراف)'],['contain','كاملة بدون قصّ']],I.fit||'cover',function(v){I.fit=v})));
+  s2.appendChild(R('تقريب بطيء أثناء العرض','zoom',8,0,40,1,'%'));
+  s2.appendChild(R('تعتيم أسفل الصورة','shade',70,0,95,1,'%'));
+  s2.appendChild(check('وميض أبيض بين اللقطات',I.flash!==false,function(v){I.flash=v}));
+  s2.appendChild(check('اهتزاز خفيف (للقطات بدون صور)',I.shake!==false,function(v){I.shake=v}));
+  c.appendChild(s2);
+  var s3=card('اسم المجال والعنوان');
+  s3.appendChild(R('حجم اسم المجال','capSize',9,3,20,0.5,''));
+  s3.appendChild(field('مكان اسم المجال',sel([['bottom','أسفل'],['center','وسط'],['top','أعلى']],I.capPos||'bottom',function(v){I.capPos=v})));
+  s3.appendChild(R('حجم اسم اللعبة','titleScale',100,40,150,5,'%'));
+  s3.appendChild(R('حجم الجملة الصغيرة','tagSize',100,50,200,5,'%'));
+  s3.appendChild(field('الجملة الصغيرة تحت الاسم',text(I.tag||'',function(v){I.tag=v},{max:60})));
+  c.appendChild(s3);
+  var s4=card('الفسيفساء');
+  s4.appendChild(check('إظهار فسيفساء الصور قبل الاسم',I.mosaic!==false,function(v){I.mosaic=v}));
+  s4.appendChild(R('مدة الفسيفساء','mosaicMs',900,300,4000,100,' مللي ثانية'));
+  c.appendChild(s4);
+  var b=card('لقطات مخصّصة (اختياري)');b.appendChild(note('إذا تركتها فارغة تُستخدم صور المجالات تلقائياً. لو كتبت هنا يستخدم بدلها. كل سطر لقطة: رابط صورة أو اسم ملف ثم | ثم النص. مثال: https://example.com/a.jpg|كرة قدم'));
+  var cur=(I.panels||[]).join('\n');
+  b.appendChild(field('اللقطات',text(cur,function(v){var l=v.split('\n').map(function(x){return x.trim()}).filter(Boolean);I.panels=l.length?l:undefined},{area:1,rows:6,max:3000,ltr:1})));
+  c.appendChild(b);
+}
 function renderCur(){
   if(sec==='s'){renderShopCfg();return}
-  ({home:renderHome,look:renderLook,texts:renderTexts,rules:renderRules})[sub]();
+  ({home:renderHome,look:renderLook,texts:renderTexts,rules:renderRules,tours:renderTours,intro:renderIntro,how:renderHow})[sub]();
 }
 function setSub(t){
   sub=t;
   document.querySelectorAll('#stabs button').forEach(function(b){b.setAttribute('aria-selected',b.dataset.t===t)});
   renderCur();
-  var sc={home:'home',look:'home',texts:'setup',rules:'setup'}[t];
+  var sc={home:'home',look:'home',texts:'setup',rules:'setup',tours:'home',intro:'intro',how:'rules'}[t];
   setTimeout(function(){post();goto(sc)},50);
 }
 function buildStabs(){
@@ -1107,9 +1238,10 @@ function showSec(id){
 /* ---------- load published config ---------- */
 (function(){
   var draft=null;try{draft=JSON.parse(store.get('okaz_cfg')||'null')}catch(e){}
-  fetch(gameUrl()+'config.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():{}}).catch(function(){return{}}).then(function(j){
+  fetch(gameUrl()+'config.json?t='+Date.now(),{cache:'no-store'}).then(function(r){if(r.status===404)return {};if(!r.ok)throw new Error('x');return r.json()}).catch(function(){window.__cfgFail=true;return{}}).then(function(j){
+    if(window.__cfgFail){var w=document.createElement('div');w.className='note bad';w.style.cssText='position:fixed;bottom:68px;inset-inline:10px;z-index:9999;pointer-events:none;padding:10px 14px;background:#7a1a12;color:#fff;border-radius:16px;text-align:center';w.textContent='تعذّر تحميل إعداداتك المنشورة من الموقع (رابط اللعبة غير صحيح أو لا يوجد اتصال). تم إيقاف «حفظ ونشر» كي لا تُستبدل إعداداتك بالأصلية. تحقق من «رابط اللعبة» في قسم الربط.';document.body.appendChild(w)}
     PUB=merge(DEF,j||{});PUBTEXT=cfgText(PUB);
-    CFG=draft?merge(DEF,draft):clone(PUB);
+    CFG=draft?merge(DEF,draft):clone(PUB);applyAdminTheme();
     loaded=true;state();
     var sp=$('#sp');if(sp&&CFG.shop.priceEach){sp.value=CFG.shop.priceEach;sp.dispatchEvent(new Event('input'))}
     if(sec==='c')setSub(sub);if(sec==='s')renderShopCfg();
@@ -1117,6 +1249,7 @@ function showSec(id){
   renderSales();
 })();
 window.__okazCfg=function(){return CFG};
+(function(){var b=document.createElement('button');b.type='button';b.id='admDm';b.style.cssText='position:fixed;left:12px;bottom:12px;z-index:60;width:44px;height:44px;border-radius:50%;border:2px solid var(--brass);background:var(--field,#0f1620);color:var(--gold);font:700 1.4rem/1 sans-serif;cursor:pointer;padding:0';function u(){var d=store.get('okaz_adm_dark')==='1';b.textContent=d?'☀':'☾';b.title=d?'الوضع العادي للوحة':'الوضع الداكن للوحة'}u();b.onclick=function(){store.set('okaz_adm_dark',store.get('okaz_adm_dark')==='1'?'0':'1');u();applyAdminTheme()};document.body.appendChild(b)})();
 })();
 </script>
 

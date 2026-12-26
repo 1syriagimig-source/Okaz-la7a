@@ -853,6 +853,7 @@ function ghUpsert(c,path,textBody,message){
 var saving=false;
 function saveCfg(btn,msg){
   if(saving)return;
+  if(window.__cfgFail){msg.className='note bad';msg.textContent='لا يمكن الحفظ: لم يتم تحميل إعداداتك المنشورة. تحقق من رابط اللعبة ثم أعد فتح اللوحة.';return}
   var pr=problems();
   if(pr.length){msg.className='note bad';msg.textContent='لا يمكن الحفظ: '+pr[0];return}
   var c=conn();
@@ -1226,7 +1227,8 @@ function showSec(id){
 /* ---------- load published config ---------- */
 (function(){
   var draft=null;try{draft=JSON.parse(store.get('okaz_cfg')||'null')}catch(e){}
-  fetch(gameUrl()+'config.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():{}}).catch(function(){return{}}).then(function(j){
+  fetch(gameUrl()+'config.json?t='+Date.now(),{cache:'no-store'}).then(function(r){if(r.status===404)return {};if(!r.ok)throw new Error('x');return r.json()}).catch(function(){window.__cfgFail=true;return{}}).then(function(j){
+    if(window.__cfgFail){var w=document.createElement('div');w.className='note bad';w.style.cssText='position:fixed;bottom:10px;inset-inline:10px;z-index:9999;padding:10px 14px;background:#7a1a12;color:#fff;border-radius:16px;text-align:center';w.textContent='تعذّر تحميل إعداداتك المنشورة من الموقع (رابط اللعبة غير صحيح أو لا يوجد اتصال). تم إيقاف «حفظ ونشر» كي لا تُستبدل إعداداتك بالأصلية. تحقق من «رابط اللعبة» في قسم الربط.';document.body.appendChild(w)}
     PUB=merge(DEF,j||{});PUBTEXT=cfgText(PUB);
     CFG=draft?merge(DEF,draft):clone(PUB);applyAdminTheme();
     loaded=true;state();

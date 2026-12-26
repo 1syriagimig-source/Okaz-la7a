@@ -1083,13 +1083,41 @@ function renderHow(){
 }
 function renderIntro(){
   var c=ctl();c.textContent='';var I=CFG.intro=CFG.intro||{};
-  var a=card('مقدمة الافتتاح');a.appendChild(note('لقطات سريعة (مجالات وأسئلة ونقاط) ثم يظهر اسم اللعبة. الألوان تتبع ألوان اللعبة تلقائياً من «ألوان». الاسم من «النصوص».'));
+  function R(label,key,def,min,max,step,unit){return field(label,range(I[key]==null?def:I[key],function(v){I[key]=v},min,max,step,function(v){return v+(unit||'')}))}
+  var a=card('مقدمة الافتتاح');a.appendChild(note('تظهر صور المجالات (اللي رفعتها) بشاشات سريعة ثم فسيفساء ثم اسم اللعبة. كل شيء هنا بيدك. الألوان تتبع ألوان اللعبة. بعد أي تعديل اضغط «جرّب».'));
   a.appendChild(check('تشغيل المقدمة',I.on!==false,function(v){I.on=v}));
-  var t=el('button','btn sm','▶ جرّب المقدمة الآن');t.type='button';t.onclick=function(){post();setTimeout(function(){goto('intro')},120)};a.appendChild(t);c.appendChild(a);
-  var b=card('اللقطات');b.appendChild(note('كل سطر لقطة: الرمز ثم | ثم الكلمة. مثال: ⚽|كرة قدم. يمكن كتابة رقم فقط مثل ٢٠٠| . اتركه فارغاً للأصل.'));
+  var t=el('button','btn sm','▶ جرّب المقدمة الآن');t.type='button';t.onclick=function(){post();setTimeout(function(){goto('intro')},120)};a.appendChild(t);
+  var rs=el('button','btn sm ghost','↺ رجّع الإعدادات الأصلية');rs.type='button';rs.onclick=function(){['speed','count','shuffle','anim','flash','shake','zoom','shade','capSize','capPos','fit','mosaic','mosaicMs','titleMs','titleScale','tagSize','fadeMs'].forEach(function(k){delete I[k]});changed();post();renderIntro()};a.appendChild(rs);
+  c.appendChild(a);
+  var s1=card('السرعة والعدد');
+  s1.appendChild(R('سرعة اللقطات (مدة كل صورة)','speed',260,100,1500,10,' مللي ثانية'));
+  s1.appendChild(R('عدد اللقطات','count',18,3,40,1,''));
+  s1.appendChild(check('ترتيب عشوائي في كل مرة',I.shuffle!==false,function(v){I.shuffle=v}));
+  s1.appendChild(R('مدة ظهور الاسم','titleMs',2900,1200,10000,100,' مللي ثانية'));
+  s1.appendChild(R('مدة الاختفاء في النهاية','fadeMs',900,200,2500,50,' مللي ثانية'));
+  c.appendChild(s1);
+  var s2=card('الصور');
+  s2.appendChild(field('طريقة ظهور الصورة',sel([['mix','متنوعة'],['zoom','تكبير'],['slide','انزلاق'],['spin','دوران'],['drop','سقوط'],['fade','تلاشي']],I.anim||'mix',function(v){I.anim=v})));
+  s2.appendChild(field('ملء الصورة',sel([['cover','تعبئة كاملة (قصّ الأطراف)'],['contain','كاملة بدون قصّ']],I.fit||'cover',function(v){I.fit=v})));
+  s2.appendChild(R('تقريب بطيء أثناء العرض','zoom',8,0,40,1,'%'));
+  s2.appendChild(R('تعتيم أسفل الصورة','shade',70,0,95,1,'%'));
+  s2.appendChild(check('وميض أبيض بين اللقطات',I.flash!==false,function(v){I.flash=v}));
+  s2.appendChild(check('اهتزاز خفيف (للقطات بدون صور)',I.shake!==false,function(v){I.shake=v}));
+  c.appendChild(s2);
+  var s3=card('اسم المجال والعنوان');
+  s3.appendChild(R('حجم اسم المجال','capSize',9,3,20,0.5,''));
+  s3.appendChild(field('مكان اسم المجال',sel([['bottom','أسفل'],['center','وسط'],['top','أعلى']],I.capPos||'bottom',function(v){I.capPos=v})));
+  s3.appendChild(R('حجم اسم اللعبة','titleScale',100,40,150,5,'%'));
+  s3.appendChild(R('حجم الجملة الصغيرة','tagSize',100,50,200,5,'%'));
+  s3.appendChild(field('الجملة الصغيرة تحت الاسم',text(I.tag||'',function(v){I.tag=v},{max:60})));
+  c.appendChild(s3);
+  var s4=card('الفسيفساء');
+  s4.appendChild(check('إظهار فسيفساء الصور قبل الاسم',I.mosaic!==false,function(v){I.mosaic=v}));
+  s4.appendChild(R('مدة الفسيفساء','mosaicMs',900,300,4000,100,' مللي ثانية'));
+  c.appendChild(s4);
+  var b=card('لقطات مخصّصة (اختياري)');b.appendChild(note('إذا تركتها فارغة تُستخدم صور المجالات تلقائياً. لو كتبت هنا يستخدم بدلها. كل سطر لقطة: رابط صورة أو اسم ملف ثم | ثم النص. مثال: https://example.com/a.jpg|كرة قدم'));
   var cur=(I.panels||[]).join('\n');
-  b.appendChild(field('اللقطات',text(cur,function(v){var l=v.split('\n').map(function(x){return x.trim()}).filter(Boolean);I.panels=l.length?l:undefined},{area:1,rows:10,max:2000})));
-  b.appendChild(field('الجملة الصغيرة تحت الاسم',text(I.tag||'',function(v){I.tag=v},{max:60})));
+  b.appendChild(field('اللقطات',text(cur,function(v){var l=v.split('\n').map(function(x){return x.trim()}).filter(Boolean);I.panels=l.length?l:undefined},{area:1,rows:6,max:3000,ltr:1})));
   c.appendChild(b);
 }
 function renderCur(){
